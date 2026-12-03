@@ -7,10 +7,11 @@ const ZONE = 'somequote.com';
 const API = 'https://api.cloudflare.com/client/v4';
 
 const SETTINGS: Record<string, unknown> = {
+  ssl: 'strict',
   always_use_https: 'on',
   automatic_https_rewrites: 'on',
-  min_tls_version: '1.2',
   tls_1_3: 'on',
+  min_tls_version: '1.3',
   // 0-RTT early data can be replayed; the gain is a single round trip on resumed connections.
   '0rtt': 'off',
   http3: 'on',
@@ -159,11 +160,6 @@ if (!zone) {
 }
 const zonePath = `/zones/${zone.id}`;
 console.log(`${ZONE} (${zone.plan.name})`);
-
-const ssl = await api<{ value: string }>('GET', `${zonePath}/settings/ssl`);
-if (ssl.value === 'off') {
-  problems.push('SSL/TLS encryption is off; Always Use HTTPS requires it. Enable it first.');
-}
 
 for (const [id, value] of Object.entries(SETTINGS)) {
   const current = await api<{ value: unknown }>('GET', `${zonePath}/settings/${id}`);
