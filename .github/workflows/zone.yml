@@ -37,11 +37,15 @@ jobs:
       - name: Decide whether to run
         id: fresh
         run: |
-          head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          script_blob() {
+            gh api "repos/${GITHUB_REPOSITORY}/contents/apps/web/scripts/configure-zone.ts?ref=$1" --jq .sha
+          }
+          latest="$(script_blob main)"
+          this="$(script_blob "$GITHUB_SHA")"
           if [ -z "$CLOUDFLARE_API_TOKEN" ] && [ "$EVENT" = schedule ]; then
             echo "::notice::CLOUDFLARE_ZONE_TOKEN is not set yet; skipping the drift check."
-          elif [ "$APPLY" = true ] && [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::notice::Not applying ${GITHUB_SHA}: main is now ${head}"
+          elif [ "$APPLY" = true ] && [ "$latest" != "$this" ]; then
+            echo "::notice::Not applying ${GITHUB_SHA}: main has a newer zone script."
           else
             echo "current=true" >> "$GITHUB_OUTPUT"
           fi

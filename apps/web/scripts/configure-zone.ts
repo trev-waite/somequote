@@ -10,8 +10,8 @@ const SETTINGS: Record<string, unknown> = {
   ssl: 'strict',
   always_use_https: 'on',
   automatic_https_rewrites: 'on',
-  min_tls_version: '1.3',
   tls_1_3: 'on',
+  min_tls_version: '1.3',
   // 0-RTT early data can be replayed; the gain is a single round trip on resumed connections.
   '0rtt': 'off',
   http3: 'on',

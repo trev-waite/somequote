@@ -1,6 +1,6 @@
 # API
 
-A read-only JSON API at `https://somequote.com/api`. It needs no key or sign-in.
+A read-only JSON API at `https://somequote.com/api`. It needs no key or sign-in, but your client must support TLS 1.3.
 
 | Endpoint | Returns |
 | --- | --- |
