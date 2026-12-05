@@ -258,6 +258,27 @@ describe('CardBox', () => {
     );
   });
 
+  it('fits the box’s walls before the sheet is first drawn, since Safari clips by them as drawn', () => {
+    const { trigger, dialog, press } = showDesk([publication('a', '2026-11-24')]);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this === trigger ? new DOMRect(100, 200, 40, 40) : new DOMRect(0, 0, 0, 0);
+    });
+    const walls = () =>
+      [...dialog.querySelectorAll('.flight-wall')].map((wall) => wall.getAttribute('transform'));
+    let drawn: (string | null)[] = [];
+    const showModal = dialog.showModal.bind(dialog);
+    vi.spyOn(dialog, 'showModal').mockImplementation(() => {
+      drawn = walls();
+      showModal();
+    });
+    press(trigger);
+    expect(drawn).toHaveLength(2);
+    expect(drawn).toEqual(walls());
+    expect(drawn[0]).toMatch(/^translate\(100 200\)/);
+  });
+
   it('drops cards still lifting straight back into the box, and only then lets the box reopen', () => {
     const { trigger, dialog, press } = showDesk([publication('a', '2026-11-24')]);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (

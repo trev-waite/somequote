@@ -1681,6 +1681,9 @@ html:has(.favorites[open]) {
 /*
  * Keep the desk composited without filters, which would flatten its independent layers.
  * Leave both tracks unfilled: WebKit otherwise restyles their end states every frame at rest.
+ * The quote recedes from the very top of the page: an exit range would start where the scene's
+ * foot meets the viewport's, which Safari's toolbars raise above the top as they reappear. It
+ * follows the scroll linearly, so it settles as the scroll itself does, not before.
  */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -1693,9 +1696,9 @@ html:has(.favorites[open]) {
     }
 
     .scene-content {
-      animation: scene-recede cubic-bezier(0.45, 0, 0.55, 1);
+      animation: scene-recede linear;
       animation-timeline: --quote-scene;
-      animation-range: exit 0% exit 100%;
+      animation-range: exit-crossing 0% exit-crossing 100%;
     }
 
     .lamp-stage {
@@ -1713,7 +1716,7 @@ html:has(.favorites[open]) {
   }
   to {
     opacity: 0;
-    transform: translateY(calc(var(--scene-height) * 0.3)) scale(0.9);
+    transform: translateY(calc(var(--scene-height) * 0.3)) scale(0.55);
   }
 }
 
