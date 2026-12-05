@@ -15,7 +15,7 @@ import {
 } from '../../favorites/favorites';
 import { attributionOf } from '../../publication/Publication';
 import { CARD_BOX, CARD_FLIGHT, tabStopFor } from './card-box-geometry';
-import { aimFlights, CARD_MOTION, closingTimes, SHEET_STYLE } from './card-flight';
+import { aimFlights, CARD_MOTION, closingTimes, fitWalls, SHEET_STYLE } from './card-flight';
 import {
   formatPublicationDate,
   type Removal,
@@ -73,6 +73,7 @@ export function FavoritesSheet({ open, origin, onClose }: FavoritesSheetProps) {
     dialog.dataset.arriving = '';
     openedAt.current = performance.now();
     dialog.style.setProperty('--sheet-delay', `${CARD_MOTION.takeoff}ms`);
+    fitWalls(origin.current, dialog);
     dialog.showModal();
     titleRef.current?.focus();
     dialog.scrollTop = 0;

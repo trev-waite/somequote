@@ -282,7 +282,9 @@ test('fits the viewport without horizontal scrolling', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('scene motion eases into its resting states in both scroll directions', async ({ page }) => {
+test('the desk eases into rest and the quote follows the scroll to its rest, both ways', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(page.locator('blockquote')).toBeVisible();
 
@@ -321,14 +323,46 @@ test('scene motion eases into its resting states in both scroll directions', asy
     expect(Math.abs((samples[index]?.scale ?? 0) - 1)).toBeLessThan(0.003);
     expect(Math.abs((samples[index]?.opacity ?? 0) - 1)).toBeLessThan(0.01);
   }
-  for (const index of [0, 1, 11, 12]) {
-    expect(samples[index]?.quoteScale).toBeCloseTo(1, 3);
-    expect(samples[index]?.quoteOpacity).toBeGreaterThan(0.99);
+  for (const index of [0, 12]) {
+    expect(samples[index]?.quoteScale).toBe(1);
+    expect(samples[index]?.quoteOpacity).toBe(1);
+  }
+  for (const index of [1, 11]) {
+    expect(samples[index]?.quoteScale).toBeLessThan(0.995);
+    expect(samples[index]?.quoteOpacity).toBeLessThan(0.99);
   }
   for (let index = 1; index <= 6; index++) {
     expect(samples[index]?.scale).toBeGreaterThanOrEqual(samples[index - 1]?.scale ?? 0);
     expect(samples[index]?.scale).toBeCloseTo(samples[12 - index]?.scale ?? 0, 4);
   }
+});
+
+test('the quote grows back until the page reaches the top, even with the toolbars showing', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('blockquote')).toBeVisible();
+
+  const scales = await page.evaluate(async () => {
+    const root = document.documentElement;
+    root.style.scrollSnapType = 'none';
+    // Safari's toolbars leave the visible viewport shorter than the large one the scenes fill.
+    root.style.setProperty('--scene-height', 'calc(100vh + 120px)');
+    const quote = document.querySelector('.scene-content');
+    if (!quote) throw new Error('Missing scene');
+    const scales = [];
+    for (const top of [100, 0]) {
+      window.scrollTo(0, top);
+      for (let frame = 0; frame < 3; frame++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+      scales.push(new DOMMatrix(getComputedStyle(quote).transform).a);
+    }
+    return scales;
+  });
+
+  expect(scales[0]).toBeLessThan(0.995);
+  expect(scales[1]).toBeCloseTo(1, 4);
 });
 
 test('the lamp switches the color scheme and the choice survives a reload', async ({ page }) => {

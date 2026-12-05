@@ -118,6 +118,34 @@ function aim(flight: SVGGElement, card: HTMLElement, slot: number, box: DOMRect,
   return true;
 }
 
+/** Where the dialog's scrolled content, and the flight layer in it, starts on screen. */
+function originOf(dialog: HTMLDialogElement) {
+  const frame = dialog.getBoundingClientRect();
+  return new DOMPoint(
+    frame.left + dialog.clientLeft - dialog.scrollLeft,
+    frame.top + dialog.clientTop - dialog.scrollTop,
+  );
+}
+
+/**
+ * Fits the walls that hide the cards' feet to the box. Safari clips the cards by the walls as they
+ * were when the sheet was first drawn, so opening fits them before the sheet is shown, while the
+ * closed dialog's frame lies at the top left of the screen where the open one will.
+ */
+export function fitWalls(
+  box: HTMLElement | null,
+  dialog: HTMLDialogElement,
+  origin = originOf(dialog),
+) {
+  const target = box?.getBoundingClientRect();
+  if (!target) return;
+  const scale = target.width / CARD_FLIGHT.box.width;
+  const layer = dialog.querySelector<SVGSVGElement>('.favorites-flight');
+  layer?.style.setProperty('--card-in-box', `${-CARD_FLIGHT.lift * scale}px`);
+  const walls = `translate(${target.left - origin.x} ${target.top - origin.y}) scale(${scale}) translate(${-CARD_FLIGHT.box.x} ${-CARD_FLIGHT.box.y})`;
+  for (const wall of dialog.querySelectorAll('.flight-wall')) wall.setAttribute('transform', walls);
+}
+
 /**
  * Aims every flight card from the box to its sheet card, in the dialog's scrolled content where the
  * flight layer sits, fits the walls that hide the cards' feet to the box, and times the sheet around
@@ -132,11 +160,7 @@ export function aimFlights(
 ): boolean {
   const opening = closingAfter === undefined;
   const target = box?.getBoundingClientRect();
-  const frame = dialog.getBoundingClientRect();
-  const origin = new DOMPoint(
-    frame.left + dialog.clientLeft - dialog.scrollLeft,
-    frame.top + dialog.clientTop - dialog.scrollTop,
-  );
+  const origin = originOf(dialog);
   const takeoff = opening ? CARD_MOTION.takeoff : 0;
   const flights = [...dialog.querySelectorAll<SVGGElement>('.flight-slot')].reverse();
   const landing = new Map<string, number>();
@@ -167,11 +191,6 @@ export function aimFlights(
   }
   dialog.style.setProperty('--card-lift', ms(opening ? CARD_MOTION.lift : 0));
   dialog.style.setProperty('--card-clear', ms(opening ? CARD_MOTION.clear : 0));
-  if (!target) return boxed;
-  const scale = target.width / CARD_FLIGHT.box.width;
-  const layer = dialog.querySelector<SVGSVGElement>('.favorites-flight');
-  layer?.style.setProperty('--card-in-box', `${-CARD_FLIGHT.lift * scale}px`);
-  const walls = `translate(${target.left - origin.x} ${target.top - origin.y}) scale(${scale}) translate(${-CARD_FLIGHT.box.x} ${-CARD_FLIGHT.box.y})`;
-  for (const wall of dialog.querySelectorAll('.flight-wall')) wall.setAttribute('transform', walls);
+  fitWalls(box, dialog, origin);
   return boxed;
 }
