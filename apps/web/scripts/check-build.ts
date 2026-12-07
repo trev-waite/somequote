@@ -7,8 +7,8 @@ const CLIENT = fileURLToPath(new URL('../dist/client/', import.meta.url));
 const PUBLIC_FILES = [
   /^index\.html$/,
   /^_headers$/,
-  /^robots\.txt$/,
-  /^favicon\.svg$/,
+  /^(?:robots\.txt|sitemap\.xml)$/,
+  /^(?:favicon\.(?:svg|ico)|apple-touch-icon\.png)$/,
   /^og-image\.png$/,
   /^(?:color-scheme|request-today)\.js$/,
   /^assets\/(?:index|Desk|color-scheme|NotFound)-[\w-]+\.(?:js|css)$/,
