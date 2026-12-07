@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://somequote.com/sitemap.xml

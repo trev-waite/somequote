@@ -120,13 +120,15 @@ test('authorizes the built scripts with matching hashes and integrity', async ({
 }) => {
   const response = await page.goto('/');
   const policy = response?.headers()['content-security-policy'] ?? '';
-  const scripts = await page.locator('script').evaluateAll((elements) =>
-    elements.map((script) => ({
-      src: script.getAttribute('src'),
-      text: script.textContent ?? '',
-      integrity: script.getAttribute('integrity'),
-    })),
-  );
+  const scripts = await page
+    .locator('script:not([type="application/ld+json"])')
+    .evaluateAll((elements) =>
+      elements.map((script) => ({
+        src: script.getAttribute('src'),
+        text: script.textContent ?? '',
+        integrity: script.getAttribute('integrity'),
+      })),
+    );
   expect(scripts).toHaveLength(3);
   for (const script of scripts) {
     const content = script.src ? await (await request.get(script.src)).body() : script.text;
@@ -270,6 +272,39 @@ test('has a social preview card with a published image', async ({ page, request 
   const response = await request.get(new URL(image ?? '').pathname);
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toBe('image/png');
+});
+
+test('gives search engines raster icons, a sitemap, and the site name', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  for (const [selector, type] of [
+    ['link[rel="icon"][href$=".ico"]', 'image/vnd.microsoft.icon'],
+    ['link[rel="icon"][type="image/svg+xml"]', 'image/svg+xml'],
+    ['link[rel="apple-touch-icon"]', 'image/png'],
+  ] as const) {
+    const href = await page.locator(selector).getAttribute('href');
+    const response = await request.get(href ?? '');
+    expect(response.status(), selector).toBe(200);
+    expect(response.headers()['content-type'], selector).toBe(type);
+  }
+  expect((await request.get('/favicon.ico')).status()).toBe(200);
+
+  const site = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? '',
+  );
+  expect(site).toMatchObject({
+    '@type': 'WebSite',
+    name: 'SomeQuote',
+    url: 'https://somequote.com/',
+  });
+
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Sitemap: https://somequote.com/sitemap.xml');
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain('<loc>https://somequote.com/</loc>');
 });
 
 test('fits the viewport without horizontal scrolling', async ({ page }) => {

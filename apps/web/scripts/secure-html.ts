@@ -17,7 +17,8 @@ for (const name of BOOTSTRAP_SCRIPTS) {
 const hashes: string[] = [];
 const html = source.replace(
   /<script\b([^>]*)>([\s\S]*?)<\/script>/g,
-  (_tag, attributes: string, inline: string) => {
+  (tag, attributes: string, inline: string) => {
+    if (attributes === ' type="application/ld+json"') return tag;
     const src = /\bsrc="([^"]+)"/.exec(attributes)?.[1];
     if (src && !/^\/assets\/[\w-]+\.js$/.test(src)) {
       throw new Error(`Unexpected script source: ${src}`);
