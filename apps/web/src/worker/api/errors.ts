@@ -1,6 +1,7 @@
 import type { PublicationError } from '@somequote/core/publication';
 import { Cause, Effect, Result } from 'effect';
 import type { Context } from 'hono';
+import { routePath } from 'hono/route';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { ErrorDto } from '../../shared/api-contract';
 import { runLogged } from '../logging';
@@ -25,7 +26,7 @@ export function respond(
       Effect.catchCause((cause) =>
         Effect.logError('Request failed', cause).pipe(Effect.as(failureResponse(c, cause))),
       ),
-      Effect.annotateLogs({ route: c.req.routePath }),
+      Effect.annotateLogs({ route: routePath(c) }),
     ),
   );
 }

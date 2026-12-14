@@ -103,8 +103,7 @@ const BIBLE_BOOK_PAGES: Readonly<Record<string, string>> = {
 };
 
 type Attribution =
-  | Pick<GeneralQuote, 'category' | 'author'>
-  | Pick<BibleVerse, 'category' | 'reference'>;
+  Pick<GeneralQuote, 'category' | 'author'> | Pick<BibleVerse, 'category' | 'reference'>;
 
 export function attributionUrl(quote: Attribution): string | undefined {
   const pages = quote.category === 'general' ? AUTHOR_PAGES : BIBLE_BOOK_PAGES;
