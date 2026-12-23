@@ -14,6 +14,7 @@ import { DeskPart } from '../DeskPart';
 import { overlay } from '../desk-geometry';
 import { CARD_BOX, CARD_BOX_AREA, cardBoxDrawingFor, tabStopFor } from './card-box-geometry';
 import { FavoritesSheet } from './FavoritesSheet';
+import './card-box.css';
 
 /** The whole box is the target; only its keyboard highlight follows the drawing's outline. */
 const triggerStyle = {
@@ -41,7 +42,7 @@ export const CardBox = memo(function CardBox({
   return (
     <>
       <g className="card-box" data-count={count}>
-        {drawing.back.map((part, index) => (
+        {[...drawing.shadows, ...drawing.back].map((part, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the geometry returns a fixed painter's order
           <DeskPart key={index} part={part} />
         ))}

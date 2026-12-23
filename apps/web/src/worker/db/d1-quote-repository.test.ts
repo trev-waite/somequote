@@ -9,6 +9,7 @@ import {
 import {
   ensurePublication,
   NoEligibleQuoteError,
+  type Publication,
   type QuoteRepository,
   QuoteStoreError,
 } from '@somequote/core/publication';
@@ -31,7 +32,7 @@ const firstDay = parsePublicationDate('2026-10-18');
 
 async function publishDays(days: number, from: PublicationDate = firstDay, seed = 1) {
   const random = seededRandom(seed);
-  const published = [];
+  const published: Publication[] = [];
   for (let day = 0; day < days; day++) {
     published.push(
       await Effect.runPromise(ensurePublication({ repository, date: addDays(from, day), random })),

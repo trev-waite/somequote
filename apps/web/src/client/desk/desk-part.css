@@ -1,0 +1,119 @@
+.iso-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.iso-fill {
+  fill: var(--iso-face);
+}
+
+.iso-top {
+  fill: var(--iso-top);
+  stroke: var(--iso-top);
+  stroke-width: 0.4px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Each shade is stroked in its own tone so neighbouring facets meet without a seam. */
+.iso-shade {
+  stroke-width: 0.4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.iso-shade[data-shade="0"] {
+  fill: var(--iso-shade-0);
+  stroke: var(--iso-shade-0);
+}
+
+.iso-shade[data-shade="1"] {
+  fill: var(--iso-shade-1);
+  stroke: var(--iso-shade-1);
+}
+
+.iso-shade[data-shade="2"] {
+  fill: var(--iso-shade-2);
+  stroke: var(--iso-shade-2);
+}
+
+.iso-shade[data-shade="3"] {
+  fill: var(--iso-shade-3);
+  stroke: var(--iso-shade-3);
+}
+
+.iso-halo {
+  fill: var(--iso-halo);
+  opacity: var(--iso-halo-opacity);
+}
+
+.desk-shadow {
+  fill: var(--desk-shadow);
+  fill-opacity: var(--desk-shadow-opacity);
+}
+
+.desk-shadow[data-source="lamp"] {
+  display: var(--lamp-light-display, none);
+}
+
+.iso-line {
+  fill: none;
+  stroke: var(--iso-lo);
+  stroke-width: var(--iso-weight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.iso-line[data-tone="hi"] {
+  stroke: var(--iso-hi);
+}
+
+.iso-line[data-tone="mid"] {
+  stroke: var(--iso-mid);
+}
+
+.iso-line[data-tone="faint"] {
+  stroke: var(--iso-faint);
+}
+
+.iso-line[data-dotted] {
+  stroke-dasharray: 0.01 2.6;
+  stroke-width: 1px;
+}
+
+/*
+ * Switched by an inherited property, not a selector on :root, so the lamp's light also shows in the
+ * copies of the drawing a magnifying glass's lens draws: selectors do not reach into those.
+ */
+.lamp-light {
+  display: var(--lamp-light-display, none);
+}
+
+.lamp-pool {
+  mix-blend-mode: multiply;
+}
+
+.lamp-rim {
+  fill: none;
+  stroke: var(--lamp-light);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.desk-writing {
+  fill: var(--iso-hi);
+  font-family: var(--font-quote);
+  text-anchor: middle;
+}
+
+/* Paper shaded continuously by how far it turns from the lamp; edges stroked to meet without seams. */
+.paper {
+  --paper-tone: color-mix(in srgb, var(--iso-shade-0) calc(var(--shade) * 100%), var(--iso-top));
+  fill: var(--paper-tone);
+  stroke: var(--paper-tone);
+  stroke-width: 0.4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}

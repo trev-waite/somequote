@@ -1,8 +1,8 @@
+import './styles.css';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { greetConsole } from './console-greeting';
-import './styles.css';
 
 const NotFound = lazy(() =>
   import('./not-found/NotFound').then(({ NotFound }) => ({ default: NotFound })),

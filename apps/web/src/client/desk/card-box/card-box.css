@@ -1,0 +1,84 @@
+.card-box-hollow {
+  fill: var(--iso-shade-0);
+  stroke: var(--iso-mid);
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.desk:has(.card-box-trigger:active, .card-box-trigger:focus-visible) .heart-fill {
+  transform: none;
+  transition-duration: 420ms;
+}
+
+.card-box-mark .heart-outline {
+  stroke: var(--iso-mid);
+  stroke-width: var(--iso-weight);
+  vector-effect: non-scaling-stroke;
+}
+
+.desk:has(.card-box-trigger:active, .card-box-trigger:focus-visible) .heart-outline {
+  stroke: var(--heart);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desk:has(.card-box-trigger:hover) .heart-fill {
+    transform: none;
+    transition-duration: 420ms;
+  }
+
+  .desk:has(.card-box-trigger:hover) .heart-outline {
+    stroke: var(--heart);
+  }
+}
+
+/* Without hover to show it, the box's heart stays red while it holds a favorite. */
+@media (hover: none), (pointer: coarse) {
+  .card-box:not([data-count="0"]) .heart-fill {
+    opacity: 1;
+    transform: none;
+    transition-duration: 420ms;
+  }
+
+  .card-box:not([data-count="0"]) .heart-outline {
+    stroke: var(--heart);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk:has(.card-box-trigger:active, .card-box-trigger:focus-visible) .heart-fill {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .desk:has(.card-box-trigger:hover) .heart-fill {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-box-trigger {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.card-box-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--card-box-outline);
+}
+
+.card-box-trigger:focus-visible {
+  outline: none;
+}
+
+.card-box-trigger:focus-visible::before {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}

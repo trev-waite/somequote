@@ -1,5 +1,6 @@
 import { type Part, VIEW_BOX } from '../desk-geometry';
 import { areaOf, line, type Point, prism, project, rod, SCREEN, type Vec3, vec } from '../iso';
+import { contactShadow } from '../shadow-geometry';
 
 export const MAGNIFIER = {
   rest: { x: 31, y: 28 },
@@ -46,6 +47,19 @@ const HELD_BASE: Vec3 = vec.add(REST.center, [0, 0, 30]);
 const heldBaseAt = project(HELD_BASE);
 
 export const REST_LENS = project(REST.center);
+export const REST_SHADOW = {
+  kind: 'shadow',
+  ...contactShadow(
+    {
+      x: MAGNIFIER.rest.x - LENS,
+      y: MAGNIFIER.rest.y - LENS,
+      w: 2 * LENS,
+      d: 2 * LENS,
+      r: LENS,
+    },
+    0.5,
+  ),
+} satisfies Part;
 
 export const GRIP: Point = (() => {
   const reach =

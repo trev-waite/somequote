@@ -4,6 +4,7 @@ import type { Motion } from '../../publication/reveal';
 import { DeskPart } from '../DeskPart';
 import { overlay } from '../desk-geometry';
 import { DRAWER, drawerDrawingAt } from './drawer-geometry';
+import './drawer.css';
 
 interface Slide {
   readonly open: boolean;
@@ -94,7 +95,7 @@ export const Drawer = memo(function Drawer({ motion, controls }: DrawerProps) {
           <>
             <button
               type="button"
-              className="drawer-handle"
+              className="desk-trigger drawer-handle"
               style={{ ...overlay(drawing.area.box), clipPath: drawing.area.clipPath }}
               aria-label={open ? 'Close the desk drawer' : 'Open the desk drawer'}
               aria-expanded={open}

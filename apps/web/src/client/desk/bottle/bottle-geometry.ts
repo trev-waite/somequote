@@ -1,4 +1,4 @@
-import { DESK_EDGE, type Part } from '../desk-geometry';
+import { DESK_EDGE, type Part, shadowsOf } from '../desk-geometry';
 import {
   areaOf,
   circle,
@@ -14,6 +14,7 @@ import {
   type Vec3,
   vec,
 } from '../iso';
+import { contactShadow } from '../shadow-geometry';
 
 export const BOTTLE = {
   x: 82,
@@ -70,11 +71,38 @@ const PUSH_MS = ((2 * (LIP.edge - BOTTLE.y)) / SPEED) * 1000;
 const DROP_MS = Math.sqrt((2 * (LIP.z - R)) / GRAVITY) * 1000;
 const DESK_Y = LIP.edge + (SPEED * DROP_MS) / 1000;
 const ROLL_MS = ((DESK_EDGE.front - DESK_Y) / SPEED) * 1000;
-const FALL_MS = Math.sqrt((2 * (R - FLOOR_REST)) / GRAVITY) * 1000;
-const LANDING_Y = DESK_EDGE.front + (SPEED * FALL_MS) / 1000;
-const IMPACT_MS = WOBBLE_MS + PUSH_MS + DROP_MS + ROLL_MS + FALL_MS;
+
+/**
+ * A solid cylinder rolling over a corner tips around it, faster and faster, and lets go once the
+ * corner no longer holds it up. Dropping it straight down would pass it through the desk.
+ */
+const TIP = (() => {
+  const growth = Math.sqrt((2 * GRAVITY) / (3 * R));
+  const angle = Math.acos((4 + (3 * SPEED ** 2) / (GRAVITY * R)) / 7);
+  const seconds = Math.asinh((angle * growth * R) / SPEED) / growth;
+  const speed = SPEED * Math.cosh(growth * seconds);
+  return {
+    growth,
+    angle,
+    ms: seconds * 1000,
+    y: DESK_EDGE.front + R * Math.sin(angle),
+    z: R * Math.cos(angle),
+    turning: speed / R,
+    forward: speed * Math.cos(angle),
+    down: speed * Math.sin(angle),
+  };
+})();
+const FALL_MS =
+  ((Math.sqrt(TIP.down ** 2 + 2 * GRAVITY * (TIP.z - FLOOR_REST)) - TIP.down) / GRAVITY) * 1000;
+const IMPACT_MS = WOBBLE_MS + PUSH_MS + DROP_MS + ROLL_MS + TIP.ms + FALL_MS;
 const SETTLE_MS = 650;
-const SKID = 0.12;
+
+const rolledTo = (y: number) => -(y - BOTTLE.y) / R;
+const LANDING = {
+  y: TIP.y + (TIP.forward * FALL_MS) / 1000,
+  spin: rolledTo(DESK_EDGE.front) - TIP.angle - (TIP.turning * FALL_MS) / 1000,
+} as const;
+const LAST_ROLL = (TIP.forward * SETTLE_MS) / 2000;
 
 export const BOTTLE_DURATION: Record<BottleStage, number> = {
   standing: 0,
@@ -104,10 +132,10 @@ interface BottlePose {
   readonly sinceImpact: number | undefined;
 }
 
-const posed = (y: number, z: number, sinceImpact?: number): BottlePose => ({
+const posed = (y: number, z: number, spin = rolledTo(y), sinceImpact?: number): BottlePose => ({
   y,
   z,
-  spin: -(y - BOTTLE.y) / R,
+  spin,
   sinceImpact,
 });
 
@@ -130,9 +158,22 @@ export function fallAt(ms: number): BottlePose {
   t -= DROP_MS;
   if (t < ROLL_MS) return posed(DESK_Y + (SPEED * t) / 1000, R);
   t -= ROLL_MS;
+  if (t < TIP.ms) {
+    const angle = (SPEED / (R * TIP.growth)) * Math.sinh((TIP.growth * t) / 1000);
+    return posed(
+      DESK_EDGE.front + R * Math.sin(angle),
+      R * Math.cos(angle),
+      rolledTo(DESK_EDGE.front) - angle,
+    );
+  }
+  t -= TIP.ms;
   if (t < FALL_MS) {
     const s = t / 1000;
-    return posed(DESK_EDGE.front + SPEED * s, R - (GRAVITY * s * s) / 2);
+    return posed(
+      TIP.y + TIP.forward * s,
+      TIP.z - TIP.down * s - (GRAVITY * s * s) / 2,
+      rolledTo(DESK_EDGE.front) - TIP.angle - TIP.turning * s,
+    );
   }
   t -= FALL_MS;
   const bounce =
@@ -141,7 +182,8 @@ export function fallAt(ms: number): BottlePose {
       : t < 260
         ? 0.5 * Math.sin((Math.PI * (t - 170)) / 90)
         : 0;
-  return posed(LANDING_Y + SPEED * SKID * (1 - Math.exp(-t / 1000 / SKID)), FLOOR_REST + bounce, t);
+  const rolled = LAST_ROLL * (1 - (1 - clamp(t / SETTLE_MS)) ** 2);
+  return posed(LANDING.y + rolled, FLOOR_REST + bounce, LANDING.spin - rolled / R, t);
 }
 
 const RESTING = posed(BOTTLE.y, BOTTLE.rest);
@@ -233,7 +275,7 @@ const PROFILE = [
 const CORK = { from: 17, length: 6.4, radius: 2.05 } as const;
 
 export type BottlePart =
-  | Extract<Part, { kind: 'solid' | 'line' }>
+  | Extract<Part, { kind: 'solid' | 'line' | 'shadow' }>
   | { readonly kind: 'sail' | 'flag' | 'sea'; readonly d: string };
 
 const solid = (paths: ReturnType<typeof prism>, tone: 'mid' | 'lo' = 'mid'): BottlePart => ({
@@ -477,7 +519,7 @@ function shipParts(toWorld: (local: Vec3) => Vec3): BottlePart[] {
 }
 
 interface BottleDrawing {
-  readonly shadow: { readonly d: string; readonly opacity: number } | undefined;
+  readonly shadow: { readonly layers: readonly string[]; readonly opacity: number } | undefined;
   readonly shards: readonly string[];
   readonly stand: readonly BottlePart[];
   readonly cradle: readonly BottlePart[];
@@ -490,6 +532,7 @@ interface BottleDrawing {
 }
 
 const STAND_PARTS: BottlePart[] = [
+  ...shadowsOf(STAND.base, STAND.top),
   solid(slab(STAND.base, 0, STAND.height, 0.5)),
   stroke(
     line(
@@ -532,37 +575,27 @@ export function bottleDrawingAt({ y, z, spin, sinceImpact }: BottlePose): Bottle
 
   let shadow: BottleDrawing['shadow'];
   if (y > DESK_EDGE.front - 1) {
-    const floor = DESK_EDGE.floor + 0.1;
+    const height = Math.max(0, z - FLOOR_REST);
+    const half = R * 0.6;
+    const plan = { x: BOTTLE.x - 18.5, y: y - half, w: 33, d: 2 * half, r: 1 };
     shadow = {
-      d: line(
-        [
-          [BOTTLE.x - 18, y - R * 0.8, floor],
-          [BOTTLE.x + 22, y - R * 0.5, floor],
-          [BOTTLE.x + 22, y + R * 0.5, floor],
-          [BOTTLE.x - 18, y + R * 0.8, floor],
-        ],
-        true,
-      ),
-      opacity: 0.32 * clamp(1 - (z - FLOOR_REST) / 70),
+      layers: contactShadow(plan, 1 + height / 24, DESK_EDGE.floor).layers,
+      opacity: clamp(1 - height / 70),
     };
   }
 
   const cracks = { far: '', near: '' };
   const shards: string[] = [];
   if (sinceImpact !== undefined) {
-    const landedSpin = -(LANDING_Y - BOTTLE.y) / R;
-    const localAngle = (y: number, z: number) =>
-      Math.atan2(
-        z * Math.cos(landedSpin) - y * Math.sin(landedSpin),
-        y * Math.cos(landedSpin) + z * Math.sin(landedSpin),
-      );
     const spread = smooth(clamp(sinceImpact / CRACK_MS));
     const far: string[] = [];
     const near: string[] = [];
     for (const star of STARS) {
       const from =
-        (star.facing === 'floor' ? localAngle(0, -1) : localAngle(SCREEN.out[1], SCREEN.out[2])) +
-        star.turn;
+        star.turn +
+        (star.facing === 'floor'
+          ? -Math.PI / 2 - LANDING.spin
+          : Math.atan2(SCREEN.out[2], SCREEN.out[1]) - LANDING.spin + LAST_ROLL / R);
       const onGlass = (a: number, s: number): Vec3 => {
         const angle = from + s / R;
         return toWorld([star.a + a, (R + 0.02) * Math.cos(angle), (R + 0.02) * Math.sin(angle)]);
@@ -585,7 +618,7 @@ export function bottleDrawingAt({ y, z, spin, sinceImpact }: BottlePose): Bottle
     cracks.near = near.join('');
 
     const scatter = 1 - Math.exp(-sinceImpact / 110);
-    const origin: Vec3 = [BOTTLE.x + (STARS[0]?.a ?? 0), LANDING_Y, DESK_EDGE.floor + 0.15];
+    const origin: Vec3 = [BOTTLE.x + (STARS[0]?.a ?? 0), LANDING.y, DESK_EDGE.floor + 0.15];
     for (const shard of SHARDS) {
       const middle = vec.add(origin, [
         Math.cos(shard.heading) * shard.distance * scatter * 1.6,

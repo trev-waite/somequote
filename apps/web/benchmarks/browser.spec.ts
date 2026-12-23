@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../e2e/visitor';
 
 declare global {
   interface Window {
@@ -46,20 +46,7 @@ async function frames(page: Page, count = 60) {
   );
 }
 
-test.beforeEach(async ({ context, browserName }) => {
-  await context.setExtraHTTPHeaders({
-    'CF-Connecting-IP': `10.${[...crypto.getRandomValues(new Uint8Array(3))].join('.')}`,
-  });
-  if (browserName === 'webkit') {
-    // WebKit upgrades loopback HTTP assets to TLS. Keep the rest of the production CSP intact.
-    await context.route('**/*', async (route) => {
-      const response = await route.fetch();
-      const headers = { ...response.headers() };
-      headers['content-security-policy'] =
-        headers['content-security-policy']?.replace(/;?\s*upgrade-insecure-requests/g, '') ?? '';
-      await route.fulfill({ response, headers });
-    });
-  }
+test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => {
     window.benchmark = {
       quoteReady: null,
@@ -102,7 +89,7 @@ test('reports quote startup across cold, warm, and constrained loads', async ({
     browserName === 'chromium'
       ? [...Array.from({ length: samples }, () => ['cold', 'warm']).flat(), 'constrained']
       : Array<string>(samples).fill('cold');
-  const results = [];
+  const results: Record<string, unknown>[] = [];
   for (const mode of modes) {
     if (mode !== 'warm') await session?.send('Network.clearBrowserCache');
     if (mode === 'constrained') {
@@ -234,7 +221,7 @@ test('benchmarks scroll and magnifier work and guards against repeated geometry 
         : null,
     };
   };
-  const results = [];
+  const results: Awaited<ReturnType<typeof measure>>[] = [];
   for (let sample = 0; sample < samples; sample++) {
     results.push(await measure('desk idle', () => frames(page)));
   }

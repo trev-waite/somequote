@@ -1,4 +1,4 @@
-import { lampLightOn, type Part, paperShade } from '../desk-geometry';
+import { lampLightOn, type Part, paperShade, shadowsOf } from '../desk-geometry';
 import {
   depthOf,
   line,
@@ -29,7 +29,7 @@ export const BOOK_MIDDLE = BOOK.leaves / 2;
 export const FRONT_COVER = -1;
 export const BACK_COVER = BOOK.leaves + 1;
 export type BookDirection = 'previous' | 'next';
-type BookPart = Extract<Part, { kind: 'solid' | 'line' | 'writing' | 'lit' }>;
+type BookPart = Extract<Part, { kind: 'solid' | 'line' | 'writing' | 'lit' | 'shadow' }>;
 type Side = -1 | 1;
 type Surface = (across: number, along: number) => Vec3;
 
@@ -165,6 +165,15 @@ const coverPlan = (side: Side) => ({
   r: 0.8,
 });
 
+const SHADOWS: Record<Side, ReturnType<typeof shadowsOf>> = {
+  [-1]: shadowsOf(coverPlan(-1), BOOK.cover + BOOK.paper),
+  1: shadowsOf(coverPlan(1), BOOK.cover + BOOK.paper),
+};
+const OPEN_SHADOWS = shadowsOf(
+  { ...coverPlan(-1), w: 2 * coverPlan(-1).w },
+  BOOK.cover + BOOK.paper / 2,
+);
+
 function coverTitle(origin: Vec3, u: Vec3): BookPart[] {
   return ['How to', 'Build a Car'].map((text, i) => ({
     kind: 'writing',
@@ -266,9 +275,11 @@ export function bookDrawingAt(position: number, target = position, progress = 0)
     right += direction === 1 ? -lifted : landed;
     airborne = lifted - landed;
   }
-  const parts: BookPart[] = [];
-  for (const side of [-1, 1] as const) {
-    if (coverSide === side && (moving || closed)) continue;
+  const boards = ([-1, 1] as const).filter((side) => side !== coverSide || !(moving || closed));
+  const parts: BookPart[] = boards.flatMap((side) =>
+    boards.length === 1 ? SHADOWS[side] : side === -1 ? OPEN_SHADOWS : [],
+  );
+  for (const side of boards) {
     const board = slab(coverPlan(side), 0, BOOK.cover);
     parts.push(solid(board), { kind: 'lit', d: board.top, light: 1 });
   }

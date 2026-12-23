@@ -26,6 +26,7 @@ import {
   RESTING_BOX,
 } from './envelope-pose';
 import { useLetterPull } from './use-letter-pull';
+import './envelope.css';
 
 const { width: W, height: H, flap: F } = ENVELOPE;
 const R = 0.8;

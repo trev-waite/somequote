@@ -12,6 +12,7 @@ import {
   bottleDrawingAt,
   NEXT_BOTTLE_STAGE,
 } from './bottle-geometry';
+import './bottle.css';
 
 function Piece({ part }: { part: BottlePart }) {
   switch (part.kind) {
@@ -23,6 +24,7 @@ function Piece({ part }: { part: BottlePart }) {
       return <path className="ship-sea" d={part.d} />;
     case 'solid':
     case 'line':
+    case 'shadow':
       return <DeskPart part={part} />;
   }
 }
@@ -90,12 +92,11 @@ export const ShipInBottle = memo(function ShipInBottle({ motion, controls }: Shi
         {!drawing.cradleInFront && <Pieces parts={drawing.cradle} />}
         <g className="bottle" opacity={opacity < 1 ? opacity : undefined}>
           {drawing.shadow && (
-            <path
-              className="bottle-shadow"
-              d={drawing.shadow.d}
-              filter="url(#desk-halo)"
-              opacity={drawing.shadow.opacity}
-            />
+            <g className="desk-shadow" opacity={drawing.shadow.opacity}>
+              {drawing.shadow.layers.map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </g>
           )}
           {drawing.shards.map((d, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the shards are a fixed set
@@ -123,7 +124,7 @@ export const ShipInBottle = memo(function ShipInBottle({ motion, controls }: Shi
           <>
             <button
               type="button"
-              className="bottle-trigger"
+              className="desk-trigger bottle-trigger"
               style={{ ...overlay(BOTTLE_AREA.box), clipPath: BOTTLE_AREA.clipPath }}
               aria-label="Knock the ship in a bottle off its stand"
               aria-disabled={!standing}

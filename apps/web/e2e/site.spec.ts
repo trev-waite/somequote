@@ -1,18 +1,6 @@
 import { createHash } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
 import { PublicationDto } from '../src/shared/api-contract';
-
-// Each test is a separate visitor to the API's per-IP rate limit, as separate people would be.
-// The local Worker takes the address from this header; in production Cloudflare sets it.
-test.use({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures take their dependencies first
-  extraHTTPHeaders: async ({}, use, testInfo) => {
-    const hash = [...testInfo.testId].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
-    await use({
-      'CF-Connecting-IP': `10.${(hash >> 16) & 255}.${(hash >> 8) & 255}.${hash & 255}`,
-    });
-  },
-});
+import { expect, type Page, test } from './visitor';
 
 function browserProblems(page: Page): string[] {
   const problems: string[] = [];
@@ -331,7 +319,7 @@ test('the desk eases into rest and the quote follows the scroll to its rest, bot
     if (!desk || !stage || !quote) throw new Error('Missing scene');
     const distance = desk.getBoundingClientRect().top + window.scrollY;
     const progress = [0, 0.02, 0.25, 0.5, 0.75, 0.98, 1, 0.98, 0.75, 0.5, 0.25, 0.02, 0];
-    const samples = [];
+    const samples: Record<'scale' | 'opacity' | 'quoteScale' | 'quoteOpacity', number>[] = [];
     for (const fraction of progress) {
       window.scrollTo(0, distance * fraction);
       // Scroll timelines can be sampled after the first rendering update in WebKit.
@@ -385,7 +373,7 @@ test('the quote grows back until the page reaches the top, even with the toolbar
     root.style.setProperty('--scene-height', 'calc(100vh + 120px)');
     const quote = document.querySelector('.scene-content');
     if (!quote) throw new Error('Missing scene');
-    const scales = [];
+    const scales: number[] = [];
     for (const top of [100, 0]) {
       window.scrollTo(0, top);
       for (let frame = 0; frame < 3; frame++) {

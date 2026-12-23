@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './visitor';
 
 const today = {
   date: '2026-11-24',
@@ -24,17 +24,7 @@ async function showDesk(page: Page) {
     .toBeCloseTo(1, 2);
 }
 
-test.beforeEach(async ({ page, browserName, context }) => {
-  if (browserName === 'webkit') {
-    // WebKit upgrades loopback assets to TLS; only remove that directive for the local preview.
-    await context.route('**/*', async (route) => {
-      const response = await route.fetch();
-      const headers = { ...response.headers() };
-      headers['content-security-policy'] =
-        headers['content-security-policy']?.replace(/;?\s*upgrade-insecure-requests/g, '') ?? '';
-      await route.fulfill({ response, headers });
-    });
-  }
+test.beforeEach(async ({ page }) => {
   await page.route('**/api/quote/today', (route) => route.fulfill({ json: today }));
 });
 

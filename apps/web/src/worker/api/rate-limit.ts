@@ -1,7 +1,7 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { errorResponse } from './errors';
 
-export const rateLimit = createMiddleware<{ Bindings: Env }>(async (c, next) => {
+export const rateLimit = defineMiddleware<{ Bindings: Env }>(async (c, next) => {
   const client = rateLimitClient(c.req.header('CF-Connecting-IP'));
   const { success } = await c.env.API_RATE_LIMITER.limit({ key: `somequote:api:${client}` });
   if (!success) {

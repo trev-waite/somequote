@@ -24,6 +24,7 @@ import {
   stillRemoved,
   withRemoval,
 } from './sheet-entries';
+import './favorites-sheet.css';
 
 /** Longer than the cards' return, for tabs where animations never run. */
 const CLOSE_FALLBACK_MS = closingTimes(false).drop + CARD_MOTION.lift + 100;

@@ -20,6 +20,7 @@ import { Drawer } from './drawer/Drawer';
 import { Envelope } from './envelope/Envelope';
 import { FlipClock, FlipClockDefs } from './FlipClock';
 import { Magnifier } from './magnifier/Magnifier';
+import './desk.css';
 
 const DRAG_SLOP_PX = 4;
 const CLICK_SUPPRESSION_MS = 400;

@@ -1,0 +1,120 @@
+.publication {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1040px;
+  text-align: center;
+}
+
+.publication-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.quote {
+  position: relative;
+  max-width: var(--quote-measure);
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-quote);
+  font-size: var(--quote-size);
+  font-weight: 400;
+  line-height: var(--quote-leading);
+  font-kerning: normal;
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+.quote p {
+  margin: 0;
+}
+
+.quote[data-length="short"] {
+  --quote-size: 40px;
+  --quote-leading: 48px;
+  --quote-measure: 9.5em;
+}
+
+.quote[data-length="medium"] {
+  --quote-size: 32px;
+  --quote-leading: 40px;
+  --quote-measure: 11.5em;
+}
+
+.quote[data-length="long"] {
+  --quote-size: 24px;
+  --quote-leading: 32px;
+  --quote-measure: 14em;
+}
+
+@media (min-width: 640px) {
+  .quote[data-length="short"] {
+    --quote-size: 56px;
+    --quote-leading: 64px;
+    --quote-measure: 11em;
+  }
+
+  .quote[data-length="medium"] {
+    --quote-size: 44px;
+    --quote-leading: 56px;
+    --quote-measure: 13em;
+  }
+
+  .quote[data-length="long"] {
+    --quote-size: 32px;
+    --quote-leading: 40px;
+    --quote-measure: 18em;
+  }
+}
+
+@media (min-width: 1024px) {
+  .quote[data-length="short"] {
+    --quote-size: 72px;
+    --quote-leading: 80px;
+  }
+
+  .quote[data-length="medium"] {
+    --quote-size: 52px;
+    --quote-leading: 64px;
+    --quote-measure: 14em;
+  }
+
+  .quote[data-length="long"] {
+    --quote-size: 38px;
+    --quote-leading: 48px;
+    --quote-measure: 20em;
+  }
+}
+
+.attribution {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: var(--space-4);
+  font: 15px / 24px var(--font-ui);
+}
+
+.attribution-primary {
+  color: var(--ink-secondary);
+  font-weight: 500;
+  user-select: text;
+}
+
+.attribution-secondary {
+  color: var(--ink-muted);
+}
+
+.word {
+  display: inline-block;
+}
+
+/* Backwards fill hides delayed text, then releases filters and transforms when the reveal ends. */
+.word,
+.quote,
+.attribution {
+  animation-timing-function: var(--ease-reveal);
+  animation-fill-mode: backwards;
+}

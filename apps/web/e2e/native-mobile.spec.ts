@@ -1,16 +1,4 @@
-import { expect, test } from '@playwright/test';
-
-test.beforeEach(async ({ browserName, context }) => {
-  if (browserName !== 'webkit') return;
-  // WebKit upgrades loopback assets to TLS; only remove that directive for the local preview.
-  await context.route('**/*', async (route) => {
-    const response = await route.fetch();
-    const headers = { ...response.headers() };
-    headers['content-security-policy'] =
-      headers['content-security-policy']?.replace(/;?\s*upgrade-insecure-requests/g, '') ?? '';
-    await route.fulfill({ response, headers });
-  });
-});
+import { expect, test } from './visitor';
 
 test('the 404 artwork stays inside the scene padding on narrow phones and in landscape', async ({
   page,

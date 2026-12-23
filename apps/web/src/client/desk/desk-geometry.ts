@@ -21,6 +21,7 @@ import {
   type Vec3,
   vec,
 } from './iso';
+import { contactShadow, lampShadow, type Shadow } from './shadow-geometry';
 
 export type { Point } from './iso';
 
@@ -31,6 +32,7 @@ export type Part =
   | { readonly kind: 'drawer' }
   | { readonly kind: 'card-box' }
   | { readonly kind: 'halo'; readonly d: string }
+  | ({ readonly kind: 'shadow' } & Shadow)
   | {
       readonly kind: 'solid';
       readonly paths: SolidPaths;
@@ -161,6 +163,15 @@ const SOCKET = {
   height: l(4.5),
 } as const;
 
+const BULB: Vec3 = [LAMP_AT.x, SHADE.y + l(4), SHADE.z - l(7)];
+const TUBE = [-1, -0.5, 0, 0.5, 1].map((along) => vec.add(BULB, [along * l(34), 0, 0]));
+
+/** Drawn under a solid standing on the desk: the lamp's shadow of it, then the dark at its foot. */
+export const shadowsOf = (plan: Plan, height: number): Extract<Part, { kind: 'shadow' }>[] => [
+  { kind: 'shadow', ...lampShadow(roundedPlan(plan, 0), height, TUBE) },
+  { kind: 'shadow', ...contactShadow(plan) },
+];
+
 function shadeAt(x: number, degrees: number, radius: number = SHADE.radius): Vec3 {
   const angle = (degrees * Math.PI) / 180;
   return [x, SHADE.y + radius * Math.sin(angle), SHADE.z + radius * Math.cos(angle)];
@@ -177,6 +188,7 @@ function lamp(): Part[] {
   const foot = slab(FOOT, 0, l(5), 1);
   const step = slab(STEP, l(5), FOOT_TOP - l(5), 0.7);
   return [
+    { kind: 'shadow', ...contactShadow(FOOT) },
     solid(foot, 'mid'),
     { kind: 'lit', d: foot.top, light: 1 },
     solid(step, 'mid'),
@@ -223,6 +235,7 @@ function clock(): Part[] {
   const { x0, yBack, yFront, z0, width, height, radius } = CLOCK;
   const body = uprightRect(x0, yBack, z0, width, height, radius);
   return [
+    ...shadowsOf({ x: x0, y: yBack, w: width, d: yFront - yBack, r: 1 }, CLOCK_TOP),
     ...[x0 + 6, x0 + width - 10.4].map((x) =>
       solid(slab({ x, y: yBack + 2.2, w: 4.4, d: yFront - yBack - 4.4, r: 1.1 }, 0, z0), 'lo'),
     ),
@@ -253,7 +266,7 @@ export const CLOCK_FACE = {
 } as const;
 
 export const DESK_PARTS: readonly Part[] = [
-  { kind: 'halo', d: slab(APRON, LEG_FLOOR - 4, 2).fill },
+  { kind: 'halo', d: line(roundedPlan(APRON, LEG_FLOOR), true) },
   ...legs(),
   solid(slab(APRON, -21, 14), 'mid'),
   ...drawers(),
@@ -270,8 +283,6 @@ export const DESK_PARTS: readonly Part[] = [
 ];
 
 export const CORD_ANCHOR = project([SOCKET.x, SOCKET.y, SOCKET.z]);
-
-const BULB: Vec3 = [LAMP_AT.x, SHADE.y + l(4), SHADE.z - l(7)];
 
 function facingLamp(point: Vec3, normal: Vec3): number {
   const toward = vec.normalize(vec.sub(BULB, point));

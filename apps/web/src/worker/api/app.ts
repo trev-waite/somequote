@@ -34,7 +34,7 @@ export function createApp({ repositoryFor, now, random, cacheFor }: AppDependenc
   );
   app.use(rateLimit);
 
-  app.get('/quote/today', async (c) => {
+  app.get('/quote/today', (c) => {
     const at = now();
     return respond(
       c,
@@ -57,7 +57,7 @@ export function createApp({ repositoryFor, now, random, cacheFor }: AppDependenc
     );
   });
 
-  app.get('/quotes/history', async (c) => {
+  app.get('/quotes/history', (c) => {
     const { limit: limits = [], before: dates = [] } = c.req.queries();
     const query = HistoryQuery.safeParse({ limit: limits[0], before: dates[0] });
     if (limits.length > 1 || dates.length > 1 || !query.success) {

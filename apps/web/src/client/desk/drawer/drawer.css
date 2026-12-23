@@ -1,0 +1,11 @@
+.drawer-hollow {
+  fill: var(--iso-shade-0);
+  stroke: var(--iso-mid);
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.drawer-floor {
+  fill: var(--iso-shade-1);
+}
