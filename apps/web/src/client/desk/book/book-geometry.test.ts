@@ -23,6 +23,35 @@ describe('book geometry', () => {
     expect(bookDrawingAt(nextBookPosition(BOOK_MIDDLE + 1, 'previous'))).toEqual(initial);
   });
 
+  it('draws the shadow in and out with a turning cover, without a jump', () => {
+    const reachOf = (from: number, to: number, progress: number) => {
+      const xs = bookDrawingAt(from, to, progress).parts.flatMap((part) =>
+        part.kind === 'shadow'
+          ? part.layers.flatMap((d) => [...d.matchAll(/[ML](-?[\d.]+)/g)].map(([, x]) => Number(x)))
+          : [],
+      );
+      return [Math.min(...xs), Math.max(...xs)] as const;
+    };
+    for (const [open, shut] of [
+      [0, FRONT_COVER],
+      [BOOK.leaves, BACK_COVER],
+    ] as const) {
+      for (const [from, to] of [
+        [open, shut],
+        [shut, open],
+      ] as const) {
+        let last = reachOf(from, from, 0);
+        for (let step = 0; step <= 100; step++) {
+          const next = reachOf(from, to, step / 100);
+          expect(Math.abs(next[0] - last[0]), `${from} to ${to} at ${step}%`).toBeLessThan(2);
+          expect(Math.abs(next[1] - last[1]), `${from} to ${to} at ${step}%`).toBeLessThan(2);
+          last = next;
+        }
+        expect(last).toEqual(reachOf(to, to, 0));
+      }
+    }
+  });
+
   it('draws page edges only on the outer side of the stack that faces the reader', () => {
     const edges = bookDrawingAt(BOOK_MIDDLE).parts.filter(
       (part) => part.kind === 'line' && part.tone === 'faint',

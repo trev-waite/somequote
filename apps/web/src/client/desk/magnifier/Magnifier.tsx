@@ -20,7 +20,9 @@ import {
   type MagnifierDrawing,
   magnifierDrawingAt,
   magnifierFrameAt,
+  REST_SHADOW,
 } from './magnifier-geometry';
+import './magnifier.css';
 
 // Separate <use> targets keep cord updates from rebuilding the entire magnified scene.
 const MAGNIFIED_LAYERS = ['desk-body', 'desk-ship', 'desk-cord', 'desk-above'] as const;
@@ -322,6 +324,7 @@ export const Magnifier = memo(function Magnifier({ motion, controls, rest }: Mag
         restLayer &&
         createPortal(
           <g className="magnifier">
+            <DeskPart part={REST_SHADOW} />
             {back}
             {front}
           </g>,

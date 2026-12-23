@@ -7,13 +7,14 @@ import {
   LIFTED_BOX,
   OPTION_BOXES,
   type Phase,
+  type Pose,
   poseAt,
 } from './envelope-pose';
 
 const END = Number.POSITIVE_INFINITY;
 
 function play(phase: Phase) {
-  const frames = [];
+  const frames: Pose[] = [];
   for (let ms = 0; ms < 5000; ms += 10) {
     const frame = poseAt(phase, ms);
     frames.push(frame.pose);

@@ -179,7 +179,7 @@ describe('GET /api/quotes/history', () => {
   });
 
   it('matches what /api/quote/today served on each day', async () => {
-    const served = [];
+    const served: PublicationDto[] = [];
     for (const instant of [
       '2026-10-01T16:00:00Z',
       '2026-10-02T16:00:00Z',

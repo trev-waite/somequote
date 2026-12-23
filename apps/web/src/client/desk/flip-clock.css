@@ -1,0 +1,27 @@
+.flip-window {
+  fill: var(--clock-window);
+}
+
+.flip-card {
+  fill: var(--clock-card);
+}
+
+.flip-digits {
+  fill: var(--clock-digit);
+  font-family: var(--font-quote);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-shade {
+  fill: #000000;
+}
+
+.flip-hinge {
+  stroke: var(--clock-window);
+  stroke-width: 0.45;
+}
+
+.flip-pin {
+  fill: var(--iso-mid);
+}

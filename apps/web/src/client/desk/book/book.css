@@ -1,0 +1,43 @@
+.book-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.book-page-control {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.book-page-control[aria-disabled="true"] {
+  cursor: default;
+}
+
+.book-page-control:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.book-page-control[aria-disabled="true"]:focus-visible {
+  background: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-page-control[aria-disabled="false"]:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+
+.book-page-control[aria-disabled="false"]:active {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}

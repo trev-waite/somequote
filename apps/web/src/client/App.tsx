@@ -1,17 +1,15 @@
 import type { fetchTodayPublication } from './data/api';
 import { usePrefersReducedMotion, useTodayPublication } from './data/today';
-import { DeferredDesk } from './desk/DeferredDesk';
+import { DeskScene } from './desk/DeskScene';
 import { Logo } from './Logo';
-import { formatCountdown, useCountdown } from './publication/countdown';
 import { PublicationView } from './publication/Publication';
 
 export function App({ load }: { load?: typeof fetchTodayPublication }) {
   const { state, retry, rollOver } = useTodayPublication(load);
-  const reducedMotion = usePrefersReducedMotion();
-  const remaining = useCountdown(rollOver);
+  const motion = usePrefersReducedMotion() ? 'reduced' : 'full';
 
   return (
-    <div className="page">
+    <>
       <div className="scene scene-quote">
         <div className="scene-content">
           <header className="page-header">
@@ -24,7 +22,7 @@ export function App({ load }: { load?: typeof fetchTodayPublication }) {
               <PublicationView
                 key={state.publication.date}
                 publication={state.publication}
-                motion={reducedMotion ? 'reduced' : 'full'}
+                motion={motion}
               />
             )}
             {state.kind === 'failed' && (
@@ -36,20 +34,14 @@ export function App({ load }: { load?: typeof fetchTodayPublication }) {
               </div>
             )}
           </main>
-          <div className="page-footer" aria-hidden="true" />
         </div>
       </div>
-      <aside className="scene scene-lamp" aria-label="Desk lamp, the next quote, and sharing">
-        <DeferredDesk
-          ready={state.kind !== 'loading'}
-          remainingMs={remaining}
-          motion={reducedMotion ? 'reduced' : 'full'}
-          quote={state.kind === 'ready' ? state.publication.quote : undefined}
-        />
-        <p className="visually-hidden" role="timer">
-          {formatCountdown(remaining)} until the next quote
-        </p>
-      </aside>
-    </div>
+      <DeskScene
+        ready={state.kind !== 'loading'}
+        motion={motion}
+        quote={state.kind === 'ready' ? state.publication.quote : undefined}
+        onElapsed={rollOver}
+      />
+    </>
   );
 }

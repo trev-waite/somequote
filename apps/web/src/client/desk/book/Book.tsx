@@ -12,6 +12,7 @@ import {
   FRONT_COVER,
   nextBookPosition,
 } from './book-geometry';
+import './book.css';
 
 interface BookState {
   readonly position: number;

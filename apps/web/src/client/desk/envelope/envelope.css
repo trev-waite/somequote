@@ -1,0 +1,146 @@
+/* Composite the envelope separately so lifting it does not repaint the desk. */
+.envelope-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.envelope {
+  transition: transform 180ms var(--ease-reveal);
+}
+
+.envelope[data-raised] {
+  transform: translateY(-1.5px);
+}
+
+.envelope-shadow {
+  fill: var(--iso-halo);
+}
+
+.envelope-paper,
+.envelope-flap,
+.envelope-letter-outline {
+  stroke: var(--iso-hi);
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.envelope-paper,
+.envelope-flap[data-side="outside"] {
+  fill: var(--iso-face);
+}
+
+.envelope-flap[data-side="inside"] {
+  fill: var(--iso-shade-2);
+}
+
+.envelope-letter {
+  fill: var(--iso-top);
+}
+
+.envelope-letter-outline {
+  fill: none;
+  stroke: var(--iso-mid);
+}
+
+.envelope-seam,
+.envelope-rule {
+  fill: none;
+  stroke: var(--iso-lo);
+  stroke-width: var(--iso-weight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.envelope-rule {
+  stroke: var(--iso-faint);
+}
+
+.envelope-writing {
+  fill: var(--iso-hi);
+  font-family: var(--font-quote);
+  text-anchor: middle;
+}
+
+.envelope-trigger,
+.envelope-option,
+.envelope-pull,
+.envelope-flight-trigger {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--space-1);
+  background: none;
+  cursor: pointer;
+}
+
+.envelope-trigger[aria-disabled="true"] {
+  cursor: default;
+  outline: none;
+}
+
+/* The cord's zone overlaps the resting envelope's box and wins there; the lifted letter is above both. */
+.envelope-card {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+.envelope-options {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.envelope-option {
+  pointer-events: auto;
+}
+
+.envelope-flight-trigger {
+  pointer-events: auto;
+}
+
+.envelope-pull {
+  cursor: grab;
+  touch-action: none;
+}
+
+.envelope-pull:active {
+  cursor: grabbing;
+}
+
+.envelope-airplane-icon,
+.envelope-pull-mark {
+  fill: none;
+  stroke: var(--iso-mid);
+  stroke-width: 0.22;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.envelope-pull-mark {
+  stroke: var(--iso-faint);
+  stroke-width: 0.45;
+}
+
+.paper-airplane path {
+  fill: color-mix(in srgb, var(--iso-shade-0) calc(var(--shade) * 100%), var(--iso-face));
+  stroke: color-mix(in srgb, var(--iso-hi) calc(var(--crease) * 100%), var(--iso-face));
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .envelope-option:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+
+.envelope-option:active {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}

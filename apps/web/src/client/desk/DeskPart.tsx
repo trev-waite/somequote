@@ -1,6 +1,7 @@
 import { type CSSProperties, memo } from 'react';
 import { LAMP_LIGHT, type Part, type Tone } from './desk-geometry';
 import type { SolidPaths } from './iso';
+import './desk-part.css';
 
 function Solid({
   paths,
@@ -38,6 +39,14 @@ export const DeskPart = memo(function DeskPart({
   switch (part.kind) {
     case 'halo':
       return <path className="iso-halo" d={part.d} filter="url(#desk-halo)" />;
+    case 'shadow':
+      return (
+        <g className="desk-shadow" data-source={part.source} clipPath="url(#desk-top)">
+          {part.layers.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+      );
     case 'solid':
       return (
         <Solid

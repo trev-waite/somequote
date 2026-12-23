@@ -1,4 +1,4 @@
-import type { Part } from '../desk-geometry';
+import { type Part, shadowsOf } from '../desk-geometry';
 import {
   areaOf,
   insetPlan,
@@ -41,6 +41,8 @@ export function tabStopFor(date: string): number {
   const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
   return TAB_STOPS[((day % TAB_STOPS.length) + TAB_STOPS.length) % TAB_STOPS.length] ?? 0.5;
 }
+
+const SHADOWS = shadowsOf(PLAN, CARD_BOX.height);
 
 /** The walls nearest the reader, which hide the lower part of every card in the box. */
 const FRONT_WALL = slab(
@@ -109,6 +111,7 @@ function card(index: number, stop: number): CardBoxPart {
 }
 
 export interface CardBoxDrawing {
+  readonly shadows: ReturnType<typeof shadowsOf>;
   readonly back: readonly CardBoxPart[];
   readonly hollow: string;
   /** The cards, from the back of the box to the front. */
@@ -128,6 +131,7 @@ export function cardBoxDrawingFor(tabs: readonly number[]): CardBoxDrawing {
   const labelX = CARD_BOX.x + (CARD_BOX.w - label.width) / 2;
   const markSize = label.height - 0.8;
   return {
+    shadows: SHADOWS,
     back: [solid(slab(PLAN, 0, height, 0.3))],
     hollow: line(roundedPlan(INNER, height), true),
     cards: shown.map((stop, index) => card(index, stop)),

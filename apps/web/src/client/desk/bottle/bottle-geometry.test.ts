@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESK_EDGE } from '../desk-geometry';
-import type { Point } from '../iso';
+import { type Point, project } from '../iso';
 import {
   BOTTLE,
   BOTTLE_DURATION,
@@ -13,8 +13,10 @@ import {
 const pointsOf = (d: string): Point[] =>
   [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
 
-const pathsOf = (part: BottlePart): string[] =>
-  part.kind === 'solid' ? [part.paths.fill] : [part.d];
+const pathsOf = (part: BottlePart): readonly string[] => {
+  if (part.kind === 'solid') return [part.paths.fill];
+  return part.kind === 'shadow' ? part.layers : [part.d];
+};
 
 function within(ring: readonly Point[], point: Point): boolean {
   let sign = 0;
@@ -53,6 +55,33 @@ describe('ship in a bottle', () => {
     for (let ms = 0; ms <= BOTTLE_DURATION.falling; ms += 10) {
       expect(fallAt(ms).z).toBeGreaterThanOrEqual(DESK_EDGE.floor + BOTTLE.radius - 1e-9);
     }
+  });
+
+  it('tips around the edge of the desk without passing through it or jumping', () => {
+    let last = fallAt(0);
+    for (let ms = 1; ms <= BOTTLE_DURATION.falling; ms++) {
+      const pose = fallAt(ms);
+      expect(Math.hypot(pose.y - last.y, pose.z - last.z), `at ${ms}ms`).toBeLessThan(0.35);
+      expect(Math.abs(pose.spin - last.spin), `at ${ms}ms`).toBeLessThan(0.05);
+      if (pose.y > DESK_EDGE.front && pose.z > 0) {
+        expect(Math.hypot(pose.y - DESK_EDGE.front, pose.z), `at ${ms}ms`).toBeGreaterThan(
+          BOTTLE.radius - 1e-6,
+        );
+      }
+      last = pose;
+    }
+  });
+
+  it('lands with its shadow on the floor, under the glass', () => {
+    const landed = fallAt(BOTTLE_DURATION.falling);
+    const { shadow, glass } = bottleDrawingAt(landed);
+    const touching = project([BOTTLE.x, landed.y, DESK_EDGE.floor]);
+    expect(shadow?.opacity).toBe(1);
+    expect(shadow?.layers).toHaveLength(3);
+    for (const outline of [glass, ...(shadow?.layers ?? [])]) {
+      expect(within(pointsOf(outline), touching)).toBe(true);
+    }
+    expect(bottleDrawingAt(fallAt(0)).shadow).toBeUndefined();
   });
 
   it('only cracks once it hits the floor', () => {

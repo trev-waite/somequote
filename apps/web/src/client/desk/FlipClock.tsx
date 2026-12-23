@@ -3,6 +3,7 @@ import { countdownParts } from '../publication/countdown';
 import type { Motion } from '../publication/reveal';
 import { CLOCK_FACE } from './desk-geometry';
 import { planeMatrix, type Vec3, vec } from './iso';
+import './flip-clock.css';
 
 const { card } = CLOCK_FACE;
 const HINGE = card.height / 2;

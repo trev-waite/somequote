@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './visitor';
 
 const QUOTES = [
   {
@@ -16,17 +16,6 @@ const QUOTES = [
 const WIDTHS = [390, 768, 1280];
 
 test.use({ reducedMotion: 'reduce' });
-
-test.beforeEach(async ({ context }) => {
-  // WebKit upgrades loopback HTTP assets to TLS. Keep the rest of the production CSP intact.
-  await context.route('**/*', async (route) => {
-    const response = await route.fetch();
-    const headers = { ...response.headers() };
-    headers['content-security-policy'] =
-      headers['content-security-policy']?.replace(/;?\s*upgrade-insecure-requests/g, '') ?? '';
-    await route.fulfill({ response, headers });
-  });
-});
 
 for (const { text, author, source } of QUOTES) {
   test(`spaces every word of “${text.slice(0, 24)}…” evenly`, async ({ page }) => {

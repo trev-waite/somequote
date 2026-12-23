@@ -25,6 +25,10 @@
   width: min(100%, 640px, max(300px, (var(--scene-height) - 240px) * var(--art-aspect)));
 }
 
+.not-found-art .iso-halo {
+  transform: translateY(3px);
+}
+
 /* Its own compositor layer, so the moving spyglass does not repaint the 404 and quote beneath. */
 .spyglass-layer {
   position: absolute;

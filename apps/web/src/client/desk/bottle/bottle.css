@@ -1,0 +1,58 @@
+.bottle-glass,
+.bottle-shard {
+  fill: var(--glass-tint);
+}
+
+.bottle-glass-edge,
+.bottle-shard,
+.bottle-crack,
+.ship-sail {
+  stroke: var(--iso-hi);
+  stroke-width: var(--iso-weight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bottle-glass-edge,
+.bottle-crack {
+  fill: none;
+}
+
+.bottle-shard,
+.bottle-crack[data-side="far"] {
+  stroke: var(--iso-mid);
+}
+
+.bottle-crack[data-side="near"] {
+  stroke-width: 0.9px;
+}
+
+.bottle-glint {
+  fill: none;
+  stroke: var(--glass-glint);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bottle-glint[data-index="1"] {
+  stroke-width: 0.9px;
+}
+
+.ship-sail {
+  fill: var(--iso-top);
+  stroke: var(--iso-mid);
+}
+
+.ship-flag {
+  fill: var(--iso-hi);
+}
+
+.ship-sea {
+  fill: var(--sea);
+  stroke: var(--iso-lo);
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}

@@ -1,0 +1,79 @@
+.desk {
+  position: relative;
+}
+
+.clock-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lamp-switch {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--space-2);
+  background: none;
+  cursor: pointer;
+}
+
+.lamp-cord {
+  fill: none;
+  stroke: var(--iso-hi);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 2.7;
+}
+
+.lamp-pull-body {
+  fill: var(--iso-face);
+  stroke: var(--iso-lit);
+  stroke-width: var(--iso-weight);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lamp-pull-crease {
+  fill: none;
+  stroke: var(--iso-mid);
+  stroke-width: var(--iso-weight);
+  vector-effect: non-scaling-stroke;
+}
+
+.lamp-cord-zone {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+  cursor: grab;
+}
+
+.lamp-cord-zone:active {
+  cursor: grabbing;
+}
+
+/* The invisible button over a drawn object, shown only as a keyboard highlight. */
+.desk-trigger {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--space-1);
+  background: none;
+  cursor: pointer;
+}
+
+.desk-trigger:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.desk-trigger[aria-disabled="true"] {
+  cursor: default;
+}
+
+.desk-trigger[aria-disabled="true"]:focus-visible {
+  background: none;
+}

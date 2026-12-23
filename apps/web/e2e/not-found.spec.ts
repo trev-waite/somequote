@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test';
 import { BACK_AT } from '../src/client/not-found/quote-letters';
+import { expect, type Page, test } from './visitor';
+
+/** Time then passes only through `runFor`, so a slow machine samples the same frames as a fast one. */
+const stopClock = (page: Page) => page.clock.pauseAt(Date.now() + 60_000);
 
 test('unknown page visits redirect to the custom 404 without requesting a daily quote', async ({
   page,
@@ -41,6 +44,7 @@ test('the spyglass turns the 404 into the quote letter by letter, then back', as
   await page.goto('/404');
   const trigger = page.getByRole('button', { name: 'Look through the spyglass' });
   await expect(trigger).toHaveAttribute('aria-disabled', 'false');
+  await stopClock(page);
   const spyglass = page.locator('.not-found-spyglass');
   const letters = page.locator('.quote-letter');
   const resting = await spyglass.innerHTML();
@@ -70,6 +74,7 @@ test('the spyglass itself switches to the quote in dark mode, without moving whe
   await page.goto('/404');
   const trigger = page.getByRole('button', { name: 'Look through the spyglass' });
   await expect(trigger).toHaveAttribute('aria-disabled', 'false');
+  await stopClock(page);
   const spyglass = page.locator('.not-found-spyglass');
   const letters = page.locator('.quote-letter');
   const resting = await spyglass.innerHTML();
@@ -94,6 +99,7 @@ test('after a background tab, switching back picks up where the spyglass has got
   await page.goto('/404');
   const trigger = page.getByRole('button', { name: 'Look through the spyglass' });
   await expect(trigger).toHaveAttribute('aria-disabled', 'false');
+  await stopClock(page);
   await trigger.click();
   await page.clock.runFor(1000);
   await page.clock.fastForward(BACK_AT + 1500 - 1000);
@@ -109,6 +115,7 @@ test('turning on reduced motion during a look lets it play out as it began', asy
   await page.goto('/404');
   const trigger = page.getByRole('button', { name: 'Look through the spyglass' });
   await expect(trigger).toHaveAttribute('aria-disabled', 'false');
+  await stopClock(page);
   const spyglass = page.locator('.not-found-spyglass');
   const resting = await spyglass.innerHTML();
   await trigger.click();
@@ -131,6 +138,7 @@ test('turning off reduced motion during a look keeps the spyglass still', async 
   await page.goto('/404');
   const trigger = page.getByRole('button', { name: 'Look through the spyglass' });
   await expect(trigger).toHaveAttribute('aria-disabled', 'false');
+  await stopClock(page);
   const spyglass = page.locator('.not-found-spyglass');
   const resting = await spyglass.innerHTML();
   await trigger.click();

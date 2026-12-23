@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './visitor';
 
 const today = {
   date: '2026-11-24',
@@ -24,17 +24,7 @@ async function showDesk(page: Page) {
     .toBeCloseTo(1, 2);
 }
 
-test.beforeEach(async ({ page, browserName, context }) => {
-  if (browserName === 'webkit') {
-    // WebKit upgrades loopback assets to TLS; only remove that directive for the local preview.
-    await context.route('**/*', async (route) => {
-      const response = await route.fetch();
-      const headers = { ...response.headers() };
-      headers['content-security-policy'] =
-        headers['content-security-policy']?.replace(/;?\s*upgrade-insecure-requests/g, '') ?? '';
-      await route.fulfill({ response, headers });
-    });
-  }
+test.beforeEach(async ({ page }) => {
   await page.route('**/api/quote/today', (route) => route.fulfill({ json: today }));
 });
 
@@ -151,25 +141,26 @@ test('carries the box’s own card out to the sheet, and back in through a secon
   const sheet = page.getByRole('dialog', { name: 'Favorites' });
   await expect(sheet.locator('.favorite-header')).toHaveCSS('opacity', '1');
   await sheet.getByRole('button', { name: /^Remove/ }).focus();
-  await page.evaluate(() => {
+  const poses = await page.evaluateHandle(() => {
     const dialog = document.querySelector('dialog.favorites') as HTMLDialogElement;
     const box = document.querySelector('.card-box-trigger')?.getBoundingClientRect();
-    const frames: { open: boolean; card: boolean; inBox: boolean; boxCard: string }[] = [];
-    Reflect.set(window, 'sheetFrames', frames);
-    const sample = () => {
+    const pose = () => {
       const card = dialog.querySelector('.favorite-card');
       const flight = dialog.querySelector('.flight-card')?.getBoundingClientRect();
       const x = flight ? flight.x + flight.width / 2 : -1;
       const y = flight ? flight.y + flight.height / 2 : -1;
-      frames.push({
-        open: dialog.open,
+      return {
         card: !!card && getComputedStyle(card).visibility === 'visible',
         inBox: !!box && x > box.left && x < box.right && y > box.top && y < box.bottom,
         boxCard: getComputedStyle(document.querySelector('.card-box-card') as Element).visibility,
-      });
-      if (dialog.open) requestAnimationFrame(sample);
+      };
     };
-    requestAnimationFrame(sample);
+    const seen = { opened: pose(), closing: null as ReturnType<typeof pose> | null };
+    dialog.close = () => {
+      if (dialog.open) seen.closing = pose();
+      HTMLDialogElement.prototype.close.call(dialog);
+    };
+    return seen;
   });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
@@ -178,11 +169,10 @@ test('carries the box’s own card out to the sheet, and back in through a secon
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('button', { name: 'Favorites, 1 quote' })).toBeFocused();
   await expect(boxCard).toHaveCSS('visibility', 'visible');
-  const frames: { open: boolean; card: boolean; inBox: boolean; boxCard: string }[] =
-    await page.evaluate(() => Reflect.get(window, 'sheetFrames'));
-  const open = frames.filter((frame) => frame.open);
-  expect(open.at(-1)).toMatchObject({ card: false, inBox: true, boxCard: 'hidden' });
-  expect(open.some((frame) => !frame.inBox)).toBe(true);
+  expect(await poses.jsonValue()).toEqual({
+    opened: { card: true, inBox: false, boxCard: 'hidden' },
+    closing: { card: false, inBox: true, boxCard: 'hidden' },
+  });
 });
 
 test('keeps the box’s keyboard highlight while the pointer is over it', async ({

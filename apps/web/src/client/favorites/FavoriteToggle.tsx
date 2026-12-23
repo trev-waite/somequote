@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from 'react';
 import type { PublicationDto } from '../../shared/api-contract';
 import { favoritesSaved, includes, toggleFavorite, useFavorites } from './favorites';
 import { Heart } from './Heart';
+import './favorite-toggle.css';
 
 interface FavoriteToggleProps {
   readonly publication: PublicationDto;

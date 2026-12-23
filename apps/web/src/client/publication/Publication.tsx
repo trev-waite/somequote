@@ -3,6 +3,7 @@ import { type CSSProperties, useMemo } from 'react';
 import type { PublicationDto, QuoteDto } from '../../shared/api-contract';
 import { FavoriteToggle } from '../favorites/FavoriteToggle';
 import { type Motion, planReveal, type Timing, tokenize } from './reveal';
+import './publication.css';
 
 export function attributionOf(quote: QuoteDto): { primary: string; secondary: string } {
   switch (quote.category) {

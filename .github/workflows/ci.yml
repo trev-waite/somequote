@@ -2,7 +2,7 @@ name: CI/CD
 
 # Pull requests run every check, with no path filters: main's ruleset requires these checks, so
 # a skipped run would leave a docs-only PR unmergeable. A merge to main runs them again on the
-# merged result, then deploys the exact build that passed them; a Markdown-only merge doesn't
+# merged result, then deploys the exact build the browser tests passed; a Markdown-only merge doesn't
 # redeploy. Zone settings deploy separately (zone.yml), and secret scanning runs on every push
 # without path filters (secrets.yml).
 on:
@@ -45,7 +45,7 @@ jobs:
           # and verify every quote's sources.
           git cat-file -e "${base}^{commit}" 2>/dev/null || base=""
           echo "base=$base" >> "$GITHUB_OUTPUT"
-          if [ -n "$base" ] && git diff --quiet "$base" HEAD -- packages/content; then
+          if [ -n "$base" ] && git diff --quiet "$base" HEAD -- packages/content/src packages/content/scripts; then
             echo "content=unchanged" >> "$GITHUB_OUTPUT"
           fi
         env:
@@ -128,10 +128,18 @@ jobs:
       - name: Fail on fixable or critical vulnerabilities
         run: bun run audit:dependencies
 
-  build:
-    name: Build and browser smoke tests
+  browser:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Browser tests
+            suite: 'test:e2e'
+          - name: Browser benchmarks
+            suite: benchmark
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,49 +157,19 @@ jobs:
       - name: Production build, public asset allowlist, and size budgets
         run: bun run build
 
-      - name: Test browser package cache verification
-        run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
-
-      - name: Name the browser package cache
-        id: browser-packages
-        working-directory: apps/web
-        run: |
-          playwright_version="$(bun -p "require('@playwright/test/package.json').version")"
-          cache_prefix="browser-packages-v2-$RUNNER_ARCH-$ImageOS-playwright-$playwright_version-"
-          echo "prefix=$cache_prefix" >> "$GITHUB_OUTPUT"
-          echo "key=$cache_prefix$ImageVersion" >> "$GITHUB_OUTPUT"
-
-      - name: Restore the browsers' Ubuntu packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/browser-packages/*.deb
-          key: ${{ steps.browser-packages.outputs.key }}
-          restore-keys: ${{ steps.browser-packages.outputs.prefix }}
-
       - name: Install Chromium and WebKit
         working-directory: apps/web
-        run: |
-          # APT checks only the size of existing archives, so verify their bytes before root installs them.
-          sudo apt-get update --error-on=any
-          python3 ../../tools/ci/restore_browser_packages.py \
-            "$HOME/browser-packages" "$RUNNER_TEMP/verified-browser-packages"
-          shopt -s nullglob
-          verified=("$RUNNER_TEMP/verified-browser-packages/"*.deb)
-          if ((${#verified[@]})); then sudo install -m 644 -- "${verified[@]}" /var/cache/apt/archives/; fi
-          bunx playwright install --with-deps --only-shell chromium webkit
-          rm -rf ~/browser-packages
-          mkdir -p ~/browser-packages
-          fetched=(/var/cache/apt/archives/*.deb)
-          if ((${#fetched[@]})); then cp "${fetched[@]}" ~/browser-packages/; fi
+        run: bunx playwright install --with-deps --only-shell chromium webkit
 
-      - name: Browser smoke tests against the production build
+      - name: Run against the production build
         working-directory: apps/web
-        run: bun run test:e2e
+        run: bun run "$SUITE"
         env:
           CI: true
+          SUITE: ${{ matrix.suite }}
 
       - name: Upload Playwright report
-        if: failure()
+        if: failure() && matrix.suite == 'test:e2e'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
@@ -200,14 +178,8 @@ jobs:
             apps/web/test-results
           retention-days: 7
 
-      - name: Browser benchmarks and performance regression guards
-        working-directory: apps/web
-        run: bun run benchmark
-        env:
-          CI: true
-
       - name: Upload browser benchmark measurements
-        if: always()
+        if: always() && matrix.suite == 'benchmark'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-benchmarks
@@ -216,7 +188,7 @@ jobs:
           retention-days: 7
 
       - name: Upload the tested build
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.suite == 'test:e2e' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-build
@@ -225,6 +197,20 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+  # The check main's ruleset requires. It must fail, not skip, when a suite did not succeed:
+  # GitHub counts a skipped required check as passed.
+  build:
+    name: Build and browser smoke tests
+    if: always()
+    needs: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every browser suite
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.browser.result }}
 
   deploy:
     name: Deploy to somequote.com

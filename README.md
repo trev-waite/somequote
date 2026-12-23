@@ -28,6 +28,7 @@ curl "http://localhost:5173/cdn-cgi/local/scheduled?cron=0+4+*+*+*"
 
 | Command | What it does |
 | --- | --- |
+| `bun run verify` | Everything a PR must pass locally: lint, typecheck, tests, and build in parallel, then the browser tests |
 | `bun run dev` | Vite dev server running the Worker in `workerd`, with local D1 |
 | `bun run build` | Production build in `apps/web/dist`, with CSP hashes and size budgets |
 | `bun run preview` | Serves the production build locally |
@@ -43,9 +44,7 @@ curl "http://localhost:5173/cdn-cgi/local/scheduled?cron=0+4+*+*+*"
 | `bun run audit:dependencies` | Fails on any vulnerability that upgrading a direct dependency would fix, and on any critical one |
 | `bun run release:check` | Validates the app's release version and rejects tag collisions |
 
-Before opening a PR, run `bun run lint && bun run typecheck && bun run test && bun run test:e2e`. Install the Playwright browsers once with `cd apps/web && bunx playwright install chromium webkit`.
-
-PRs with non-Markdown changes must increase the root app version; see [release versions](doc/operations.md#release-versions).
+Before opening a PR, run `bun run verify`. Install the Playwright browsers once with `cd apps/web && bunx playwright install chromium webkit`. PRs with non-Markdown changes must also [increase the app version](doc/operations.md#release-versions).
 
 ## Layout
 
@@ -57,17 +56,16 @@ apps/web                the deployable Worker
     api                 Hono routes · rate limiting · response caching · DTO mapping · error responses
     db                  D1QuoteRepository · seed SQL
   src/shared            HTTP contract (Zod mini), used by the Worker and the client
-  src/client            React app shell · styles
+  src/client            React app shell · design tokens and shared styles; each feature keeps its own stylesheet
     data                API client · loading and caching today's publication
     publication         the quote view · reveal timing · sharing · countdown
     favorites           favorites kept in local storage · the heart that toggles today’s quote
     desk                the interactive desk; one folder per object (book, bottle, card-box, drawer, envelope, magnifier)
   migrations            D1 schema; constraints and triggers enforce the invariants
-tools                   repository checks for CI and git hooks, one workspace
-  secret-scan           dependency-free credential scanner for CI and the pre-push hook
+tools                   dependency-free repository checks for CI and git hooks, one workspace
+  secret-scan           credential scanner for CI and the pre-push hook
   dependency-audit      CI check for fixable or critical dependency vulnerabilities
   release               reviewed app version and release-tag checks
-  ci                    browser package cache verification for the CI runner (Python)
 ```
 
 ## Content

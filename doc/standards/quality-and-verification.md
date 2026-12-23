@@ -1,8 +1,9 @@
 # Quality & Verification
 
-- Treat correctness, readability, and maintainability as parts of the same outcome.
-- Follow the project's existing formatting, linting, typing, and testing standards.
-- Test meaningful behavior and important edge cases rather than implementation details.
-- Validate changes at the appropriate scope and investigate failures instead of bypassing checks.
-- Keep documentation, types, tests, and examples consistent with the resulting implementation.
-- Report incomplete verification or unresolved limitations clearly.
+How to know a change is right.
+
+- Run `bun run verify` before opening a PR. While iterating, run only the checks that cover the change.
+- Test meaningful behavior and important edge cases, not implementation details.
+- Investigate a failure instead of bypassing the check. A test that passes on retry is a bug in the test or the code: reproduce it with `--retries=0 --repeat-each=10`.
+- Keep documentation, types, tests, and examples consistent with the result.
+- Report incomplete verification and unresolved limitations clearly.
