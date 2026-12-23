@@ -62,7 +62,7 @@ describe('ship in a bottle', () => {
     for (let ms = 1; ms <= BOTTLE_DURATION.falling; ms++) {
       const pose = fallAt(ms);
       expect(Math.hypot(pose.y - last.y, pose.z - last.z), `at ${ms}ms`).toBeLessThan(0.35);
-      expect(pose.spin - last.spin, `at ${ms}ms`).toBeLessThan(0.05);
+      expect(Math.abs(pose.spin - last.spin), `at ${ms}ms`).toBeLessThan(0.05);
       if (pose.y > DESK_EDGE.front && pose.z > 0) {
         expect(Math.hypot(pose.y - DESK_EDGE.front, pose.z), `at ${ms}ms`).toBeGreaterThan(
           BOTTLE.radius - 1e-6,
