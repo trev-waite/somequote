@@ -33,8 +33,26 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "correctness": {
+        "noPrivateImports": "error",
+        "noUndeclaredDependencies": "error"
+      },
       "nursery": {
-        "noFloatingPromises": "error"
+        "noBaseToString": "error",
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noUnsafePlusOperands": "error",
+        "noUselessAssignment": "error",
+        "noUselessTypeAssertion": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "suspicious": {
+        "noDeprecatedImports": "error",
+        "noEvolvingTypes": "error",
+        "noImportCycles": "error",
+        "noUnassignedVariables": "error",
+        "useAwait": "error",
+        "useErrorMessage": "error"
       }
     }
   },
@@ -44,5 +62,124 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/*/src/**", "apps/web/src/**", "!**/console-greeting.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@somequote/**"],
+                    "message": "Core holds the domain rules and depends on no other workspace."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/content/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@somequote/web", "@somequote/web/**"],
+                    "message": "Content may depend on core only."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/worker/**",
+                      "hono",
+                      "hono/**",
+                      "effect",
+                      "effect/**",
+                      "@somequote/core/publication"
+                    ],
+                    "message": "The client reaches the Worker only through the HTTP contract in src/shared."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/worker/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/client/**", "react", "react-dom", "react-dom/**"],
+                    "message": "The Worker shares only src/shared with the client."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/client/**", "**/worker/**"],
+                    "message": "Shared code can't depend on either side of the contract."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

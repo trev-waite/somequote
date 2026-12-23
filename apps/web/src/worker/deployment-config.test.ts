@@ -56,6 +56,16 @@ describe('deployment configuration', () => {
     expect(pullRequestTrigger).not.toMatch(/paths(?:-ignore)?:/);
   });
 
+  it('fails the required browser check when a suite fails, rather than skipping it', () => {
+    const browserGate = /\n {2}build:\n([\s\S]*?)\n\n/.exec(ciWorkflow)?.[1];
+
+    expect(browserGate).toMatch(/^ {4}name: Build and browser smoke tests$/m);
+    expect(browserGate).toMatch(/^ {4}if: always\(\)$/m);
+    expect(browserGate).toMatch(/^ {4}needs: browser$/m);
+    expect(browserGate).toContain('test "$RESULT" = success');
+    expect(deployJob).toMatch(/^ {4}needs: \[checks, build\]$/m);
+  });
+
   it('reads the Cloudflare secrets only through the main-only prod environment', () => {
     expect(deployJob).toMatch(/^ {4}environment:\n {6}name: prod$/m);
     expect(zoneWorkflow).toMatch(/^ {4}environment: prod$/m);
