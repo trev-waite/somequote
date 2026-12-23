@@ -60,7 +60,7 @@ function showDesk(favorites: readonly PublicationDto[]) {
     box: () => view.container.querySelector('.card-box')?.getAttribute('data-count'),
     press: (button: HTMLElement) => act(() => button.click()),
     status: () => dialog.querySelector('[role="status"]')?.textContent,
-    fade: () => act(() => vi.advanceTimersByTime(1000)),
+    fade: () => act(() => vi.advanceTimersByTime(2000)),
   };
 }
 

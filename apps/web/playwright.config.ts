@@ -6,8 +6,6 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // Every core of the CI runner; locally, Playwright's default leaves half of them free.
-  ...(process.env.CI ? { workers: '100%' } : {}),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {

@@ -26,8 +26,8 @@ import {
 } from './sheet-entries';
 import './favorites-sheet.css';
 
-/** Longer than the cards' return, for tabs where animations never run. */
-const CLOSE_FALLBACK_MS = closingTimes(false).drop + CARD_MOTION.lift + 100;
+/** For tabs where animations never run. Far longer than the cards' return, which starts late on a busy device. */
+const CLOSE_FALLBACK_MS = closingTimes(false).drop + CARD_MOTION.lift + 1000;
 
 interface FavoritesSheetProps {
   readonly open: boolean;
