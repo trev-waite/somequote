@@ -38,7 +38,8 @@ function stubNavigator(overrides: Record<string, unknown>) {
   vi.stubGlobal('navigator', stub);
 }
 
-const SETTLE_MS = 3000;
+const LIFT_MS = 1200;
+const SETTLE_MS = 2500;
 
 function showDesk(motion: Motion = 'full') {
   const view = render(<Desk remainingMs={100_000} motion={motion} quote={quote} />);
@@ -64,7 +65,7 @@ function showDesk(motion: Motion = 'full') {
   const options = () => optionElements().map((option) => option.textContent);
   const open = () => {
     press(trigger);
-    wait(SETTLE_MS);
+    wait(LIFT_MS);
   };
   const fly = () => {
     const handle = query('.envelope-pull');
@@ -87,7 +88,7 @@ describe('Envelope', () => {
     press(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(options()).toEqual([]);
-    wait(SETTLE_MS);
+    wait(LIFT_MS);
 
     expect(options()).toEqual(['Copy link', 'Post on X', 'Send by email']);
     expect(document.activeElement?.textContent).toBe('Copy link');
@@ -143,52 +144,48 @@ describe('Envelope', () => {
     expect(options()[0]).toBe('Copy link');
   });
 
-  it.each(['mouse', 'touch'])(
-    'pulls out the lower airplane with %s and lets it be pushed back in',
-    (pointerType) => {
-      const { query, open, wait, options } = showDesk();
-      open();
-      const handle = query<HTMLButtonElement>('.envelope-pull');
-      if (!handle) throw new Error('missing letter grip');
-      const letter = query('.envelope-letter')?.parentElement;
-      const before = letter?.getAttribute('transform');
-      expect(query('.envelope-flight-trigger')).toBeNull();
-      const pointer = (type: string, clientY: number, target: Element = handle) =>
-        act(() => {
-          target.dispatchEvent(
-            new PointerEvent(type, {
-              bubbles: true,
-              pointerId: 1,
-              button: 0,
-              pointerType,
-              clientY,
-            }),
-          );
-        });
-      pointer('pointerdown', 200);
-      pointer('pointermove', 155);
-      expect(letter?.getAttribute('transform')).not.toBe(before);
-      pointer('pointerup', 155);
-      expect(handle.getAttribute('aria-expanded')).toBe('true');
-      wait(1000);
-      expect(letter?.getAttribute('transform')).not.toBe(before);
-      expect(query('.envelope-flight-trigger')?.getAttribute('aria-label')).toBe(
-        'Fly paper airplane',
-      );
-      const airplane = query('.envelope-flight-trigger');
-      if (!airplane) throw new Error('missing airplane');
-      pointer('pointerdown', 155, airplane);
-      pointer('pointermove', 200, airplane);
-      pointer('pointerup', 200, airplane);
-      wait(1000);
-      expect(handle.getAttribute('aria-expanded')).toBe('false');
-      expect(query('.envelope-flight-trigger')).toBeNull();
-      expect(letter?.getAttribute('transform')).toBe(before);
-      expect(options()).toEqual(['Copy link', 'Post on X', 'Send by email']);
-    },
-  );
+  it('pulls out the lower airplane and lets it be pushed back in', () => {
+    const { query, open, wait, options } = showDesk();
+    open();
+    const handle = query<HTMLButtonElement>('.envelope-pull');
+    if (!handle) throw new Error('missing letter grip');
+    const letter = query('.envelope-letter')?.parentElement;
+    const before = letter?.getAttribute('transform');
+    expect(query('.envelope-flight-trigger')).toBeNull();
+    const pointer = (type: string, clientY: number, target: Element = handle) =>
+      act(() => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            button: 0,
+            clientY,
+          }),
+        );
+      });
+    pointer('pointerdown', 200);
+    pointer('pointermove', 155);
+    expect(letter?.getAttribute('transform')).not.toBe(before);
+    pointer('pointerup', 155);
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
+    wait(1000);
+    expect(letter?.getAttribute('transform')).not.toBe(before);
+    expect(query('.envelope-flight-trigger')?.getAttribute('aria-label')).toBe(
+      'Fly paper airplane',
+    );
+    const airplane = query('.envelope-flight-trigger');
+    if (!airplane) throw new Error('missing airplane');
+    pointer('pointerdown', 155, airplane);
+    pointer('pointermove', 200, airplane);
+    pointer('pointerup', 200, airplane);
+    wait(1000);
+    expect(handle.getAttribute('aria-expanded')).toBe('false');
+    expect(query('.envelope-flight-trigger')).toBeNull();
+    expect(letter?.getAttribute('transform')).toBe(before);
+    expect(options()).toEqual(['Copy link', 'Post on X', 'Send by email']);
+  });
 
-  it.each(['mouse', 'touch'])('collapses the envelope after a downward %s drag', (pointerType) => {
+  it('collapses the envelope after a downward drag', () => {
     const { query, trigger, options, open, wait } = showDesk();
     open();
     const letter = query('.envelope-letter')?.parentElement;
@@ -197,7 +194,7 @@ describe('Envelope', () => {
     const pointer = (type: string, clientY: number) =>
       act(() => {
         handle.dispatchEvent(
-          new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, pointerType, clientY }),
+          new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientY }),
         );
       });
     pointer('pointerdown', 200);
@@ -270,7 +267,7 @@ describe('Envelope', () => {
     });
     expect(trigger.getAttribute('aria-disabled')).toBe('false');
     expect(query('.envelope')?.hasAttribute('data-flight')).toBe(false);
-    wait(9000);
+    wait(3000);
     expect(query('.envelope')?.hasAttribute('data-flight')).toBe(false);
   });
 

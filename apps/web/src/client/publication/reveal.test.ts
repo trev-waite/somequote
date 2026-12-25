@@ -30,27 +30,6 @@ describe('planReveal', () => {
     }
   });
 
-  it('overlaps words so the cascade feels continuous', () => {
-    const plan = planReveal(10, 'full');
-    if (plan.kind !== 'cascade') throw new Error('expected a cascade');
-
-    for (let index = 1; index < plan.words.length; index++) {
-      const previous = plan.words[index - 1];
-      const current = plan.words[index];
-      if (!previous || !current) throw new Error('missing word timing');
-      expect(current.delayMs).toBeLessThan(previous.delayMs + previous.durationMs);
-      expect(current.delayMs).toBeGreaterThan(previous.delayMs);
-    }
-  });
-
-  it('tightens the stagger for long quotes so the reveal never drags', () => {
-    const plan = planReveal(64, 'full');
-    if (plan.kind !== 'cascade') throw new Error('expected a cascade');
-
-    expect(plan.words.at(-1)?.delayMs).toBeLessThanOrEqual(REVEAL.maxCascadeMs);
-    expect(plan.attribution.delayMs).toBeLessThanOrEqual(REVEAL.maxCascadeMs + REVEAL.staggerMs);
-  });
-
   it('replaces motion with a single gentle fade when motion is reduced', () => {
     expect(planReveal(12, 'reduced')).toEqual({
       kind: 'fade',

@@ -1,18 +1,15 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createGit } from '../test-git';
 import { annotation, scanCommits } from './cli';
 
 const token = `cfat_${'Qx7'.repeat(14)}0a1b2c3d`;
 const legacy = 'aZ3kQ9mW7xP2'.repeat(4).slice(0, 40);
 let repo: string;
 
-/** Independent of the developer's global git config (signing, hooks). */
-const GIT_CONFIG = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
-const git = (...args: string[]) =>
-  execFileSync('git', [...GIT_CONFIG, ...args], { cwd: repo, encoding: 'utf8' }).trim();
+const git = createGit(() => repo);
 
 function commit(files: Record<string, string | null>, message: string): string {
   for (const [path, content] of Object.entries(files)) {
@@ -33,8 +30,7 @@ const locations = () => scan().map((f) => (f.kind === 'file' ? [f.path, f.line, 
 
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'secret-scan-'));
-  git('init', '-q');
-  git('config', 'core.hooksPath', '/dev/null');
+  git('init', '-q', '--template=');
 });
 
 afterEach(() => rmSync(repo, { recursive: true, force: true }));

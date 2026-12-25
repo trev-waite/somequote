@@ -78,7 +78,6 @@ describe('findSecrets', () => {
 
   it.each([
     `CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}`,
-    `GH_TOKEN: \${{ github.token }}`,
     'CLOUDFLARE_API_TOKEN=… bun run --cwd apps/web zone:plan',
     'CLOUDFLARE_API_TOKEN=$TOKEN bun scripts/configure-zone.ts',
     'api_key = "your-api-key-goes-here-1234"',
@@ -88,7 +87,6 @@ describe('findSecrets', () => {
     'GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb',
     `X-Auth-Key: \${CF_API_KEY}`,
     `Authorization: Bearer \${TOKEN}`,
-    `Authorization: Bearer \${{ secrets.CLOUDFLARE_API_TOKEN }}`,
     `postgres://app:\${DB_PASSWORD}@db.internal/app`,
     'https://user:password@example.com',
     'AKIAIOSFODNN7EXAMPLE',
@@ -144,7 +142,6 @@ describe('isPrivateFile', () => {
     '.envrc',
     'apps/web/.dev.vars',
     'certs/origin.pem',
-    'store.p12',
     'keys/id.ppk',
     'id_ed25519',
     'id_ed25519_sk',

@@ -154,7 +154,9 @@ test('reports quote startup across cold, warm, and constrained loads', async ({
 test('benchmarks scroll and magnifier work and guards against repeated geometry work', async ({
   page,
   browserName,
+  mouseLands,
 }, testInfo) => {
+  test.skip(!mouseLands, 'Playwright’s WebKit misplaces the mouse on this machine');
   await page.goto('/');
   await expect(page.locator('blockquote')).toBeVisible();
   await page.waitForFunction(

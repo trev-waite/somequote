@@ -2,7 +2,7 @@ name: CI/CD
 
 # Pull requests run every check, with no path filters: main's ruleset requires these checks, so
 # a skipped run would leave a docs-only PR unmergeable. A merge to main runs them again on the
-# merged result, then deploys the exact build the browser tests passed; a Markdown-only merge doesn't
+# merged result, then deploys the exact build the Chromium tests passed; a Markdown-only merge doesn't
 # redeploy. Zone settings deploy separately (zone.yml), and secret scanning runs on every push
 # without path filters (secrets.yml).
 on:
@@ -136,10 +136,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Browser tests
-            suite: 'test:e2e'
-          - name: Browser benchmarks
-            suite: benchmark
+          - name: Chromium tests
+            browser: chromium
+            suite: 'test:e2e --project=desktop --project=mobile'
+          - name: WebKit tests
+            browser: webkit
+            suite: 'test:e2e --project=mobile-safari'
+          - name: Chromium benchmarks
+            browser: chromium
+            suite: 'benchmark --project=chromium'
+          - name: WebKit benchmarks
+            browser: webkit
+            suite: 'benchmark --project=webkit'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,38 +165,51 @@ jobs:
       - name: Production build, public asset allowlist, and size budgets
         run: bun run build
 
-      - name: Install Chromium and WebKit
+      # The runner image already has every library Chromium needs. WebKit needs 140 MB more, and a
+      # slow Ubuntu mirror has taken 12 minutes to send it, so give up early and try the next mirror.
+      - name: Install WebKit's system libraries
+        if: matrix.browser == 'webkit'
         working-directory: apps/web
-        run: bunx playwright install --with-deps --only-shell chromium webkit
+        run: |
+          install_libraries() { sudo env "PATH=$PATH" timeout "$1" bunx playwright install-deps webkit; }
+          if ! install_libraries 90; then
+            echo "::warning::Installing WebKit's libraries failed or was slow. Trying the next mirror."
+            sudo sed -i 1d /etc/apt/apt-mirrors.txt
+            sudo dpkg --configure -a
+            install_libraries 300
+          fi
+
+      - name: Install the browser
+        working-directory: apps/web
+        run: bunx playwright install --only-shell ${{ matrix.browser }}
 
       - name: Run against the production build
         working-directory: apps/web
-        run: bun run "$SUITE"
+        run: bun run ${{ matrix.suite }}
         env:
           CI: true
-          SUITE: ${{ matrix.suite }}
 
       - name: Upload Playwright report
-        if: failure() && matrix.suite == 'test:e2e'
+        if: failure() && startsWith(matrix.suite, 'test:e2e')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             apps/web/playwright-report
             apps/web/test-results
           retention-days: 7
 
       - name: Upload browser benchmark measurements
-        if: always() && matrix.suite == 'benchmark'
+        if: always() && startsWith(matrix.suite, 'benchmark')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-benchmarks
+          name: browser-benchmarks-${{ matrix.browser }}
           path: apps/web/benchmark-results
           if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload the tested build
-        if: matrix.suite == 'test:e2e' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.name == 'Chromium tests' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-build

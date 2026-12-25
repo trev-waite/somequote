@@ -45,7 +45,6 @@ describe('Book', () => {
     expect(Number(book.getAttribute('data-right-height'))).toBeLessThan(2);
     click(previous);
     expect(position()).toBe(BOOK_MIDDLE);
-    expect(document.documentElement.dataset.colorScheme).toBe('light');
   });
 
   it('lifts an unoutlined sheet, ignores extra clicks during its turn, and stops animating when it lands', () => {

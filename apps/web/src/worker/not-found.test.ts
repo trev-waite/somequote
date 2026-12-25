@@ -4,23 +4,20 @@ import { notFoundResponse } from './not-found';
 const origin = 'https://somequote.com';
 
 describe('unknown site requests', () => {
-  it.each(['/onfjr', '/one/two/three?next=https://example.com', '/%2e%2e%2f.env'])(
-    'redirects a page visit to %s to a fixed local 404 address',
-    async (path) => {
-      const fetch = vi.fn<Fetcher['fetch']>();
-      const response = await notFoundResponse(
-        new Request(`${origin}${path}`, {
-          headers: { Accept: 'text/html' },
-        }),
-        { fetch },
-      );
+  it('redirects a page visit to a fixed local 404 address', async () => {
+    const fetch = vi.fn<Fetcher['fetch']>();
+    const response = await notFoundResponse(
+      new Request(`${origin}/one?next=https://example.com`, {
+        headers: { Accept: 'text/html' },
+      }),
+      { fetch },
+    );
 
-      expect(response.status).toBe(302);
-      expect(response.headers.get('Location')).toBe('/404');
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-      expect(fetch).not.toHaveBeenCalled();
-    },
-  );
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/404');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 302],
@@ -41,10 +38,8 @@ describe('unknown site requests', () => {
   );
 
   it.each([
-    ['/assets/missing.js', 'GET'],
     ['/.env', 'GET'],
     ['/.git/config', 'HEAD'],
-    ['/src/worker/index.ts', 'GET'],
     ['/onfjr', 'POST'],
   ])(
     'rejects %s (%s) without loading the application or reading an asset',

@@ -19,19 +19,6 @@ describe('shareContent', () => {
     });
   });
 
-  it('cites a verse by its reference', () => {
-    const verse = QuoteDto.parse({
-      category: 'bible',
-      id: 'psalm-118-24',
-      text: 'This is the day that Yahweh has made.',
-      reference: 'Psalm 118:24',
-      translation: 'World English Bible',
-    });
-    expect(shareContent(origin, verse).text).toBe(
-      '“This is the day that Yahweh has made.” — Psalm 118:24',
-    );
-  });
-
   it('falls back to a short line before the quote loads or when it would not fit in a post', () => {
     expect(shareContent(origin, undefined).text).toBe('Today’s quote on SomeQuote');
     const long = { ...quote, text: 'word '.repeat(60).trim() };

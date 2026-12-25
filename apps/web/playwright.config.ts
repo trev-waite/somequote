@@ -14,8 +14,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: 'native-mobile.spec.ts',
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: ['delivery.spec.ts', 'spyglass.spec.ts', 'quote-typography.spec.ts'],
+    },
     {
       name: 'mobile-safari',
       use: { ...devices['iPhone 15'] },
