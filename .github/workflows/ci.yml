@@ -166,18 +166,19 @@ jobs:
         run: bun run build
 
       # The runner image already has every library Chromium needs. WebKit needs 140 MB more, and a
-      # slow Ubuntu mirror has taken 12 minutes to send it, so give up early and try the next mirror.
+      # slow Ubuntu mirror has taken 12 minutes to send it, so give up early and use the next mirror.
+      # Only the download has a time limit: dpkg outlives an interrupted install and keeps its lock.
       - name: Install WebKit's system libraries
         if: matrix.browser == 'webkit'
         working-directory: apps/web
         run: |
-          install_libraries() { sudo env "PATH=$PATH" timeout "$1" bunx playwright install-deps webkit; }
-          if ! install_libraries 90; then
-            echo "::warning::Installing WebKit's libraries failed or was slow. Trying the next mirror."
+          echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io > /dev/null
+          echo 'APT::Get::Download-Only "true";' > "$RUNNER_TEMP/download-only.conf"
+          if ! sudo env "PATH=$PATH" "APT_CONFIG=$RUNNER_TEMP/download-only.conf" timeout 90 bunx playwright install-deps webkit; then
+            echo "::warning::Downloading WebKit's libraries failed or was slow. Using the next mirror."
             sudo sed -i 1d /etc/apt/apt-mirrors.txt
-            sudo dpkg --configure -a
-            install_libraries 300
           fi
+          sudo env "PATH=$PATH" bunx playwright install-deps webkit
 
       - name: Install the browser
         working-directory: apps/web
