@@ -50,6 +50,8 @@ describe('shared API caching', () => {
 
     expect(second.body).toEqual(first.body);
     expect(repositoryFor).toHaveBeenCalledTimes(1);
+    expect(second.response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(second.response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
   });
 
   it('reduces the browser TTL on a cache hit so it cannot extend the original expiry', async () => {

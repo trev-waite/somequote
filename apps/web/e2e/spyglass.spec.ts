@@ -31,9 +31,10 @@ test('the spyglass turns the 404 into the quote letter by letter, then back', as
   expect(await spyglass.innerHTML()).toBe(resting);
 });
 
-test('the spyglass itself switches to the quote in dark mode, without moving when motion is reduced', async ({
+test('on a phone, the spyglass itself switches to the quote in dark mode, without moving when motion is reduced', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto('/404');
