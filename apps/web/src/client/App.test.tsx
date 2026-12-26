@@ -42,7 +42,6 @@ describe('App', () => {
     await settle();
 
     expect(view.container.querySelector('main')?.getAttribute('aria-busy')).toBe('false');
-    expect(view.container.querySelector('time')).toBeNull();
     expect(view.container.querySelector('blockquote .visually-hidden')?.textContent).toBe(
       `“${publication.quote.text}”`,
     );

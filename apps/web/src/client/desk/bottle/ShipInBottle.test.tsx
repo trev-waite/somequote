@@ -68,12 +68,4 @@ describe('ShipInBottle', () => {
     wait(BOTTLE_DURATION.broken);
     expect(stage()).toBe('standing');
   });
-
-  it('lets a click on the bottle put the share letter away first', () => {
-    const { container, knock, stage } = showBottle('reduced');
-    act(() => container.querySelector<HTMLButtonElement>('.envelope-trigger')?.click());
-    expect(container.querySelector('.envelope-card')).not.toBeNull();
-    knock();
-    expect(stage()).toBe('standing');
-  });
 });

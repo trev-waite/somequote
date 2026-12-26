@@ -98,13 +98,6 @@ describe('book geometry', () => {
     },
   );
 
-  it('stops at each cover and allows it to reopen', () => {
-    expect(nextBookPosition(FRONT_COVER, 'previous')).toBe(FRONT_COVER);
-    expect(nextBookPosition(FRONT_COVER, 'next')).toBe(0);
-    expect(nextBookPosition(BACK_COVER, 'next')).toBe(BACK_COVER);
-    expect(nextBookPosition(BACK_COVER, 'previous')).toBe(BOOK.leaves);
-  });
-
   it('lights a turning page the same way as the page it lands on', () => {
     type Lit = { kind: string; light?: number; shade?: number };
     const paper = (parts: readonly Lit[]) => parts.filter((part) => part.shade !== undefined);

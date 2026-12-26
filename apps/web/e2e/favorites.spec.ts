@@ -1,3 +1,4 @@
+import { showDesk } from './desk';
 import { expect, type Page, test } from './visitor';
 
 const today = {
@@ -11,21 +12,9 @@ const today = {
   },
 } as const;
 
-async function showDesk(page: Page) {
-  await page.locator('.scene-lamp').evaluate((scene) => scene.scrollIntoView());
-  await expect
-    .poll(() =>
-      page
-        .locator('.lamp-stage')
-        .evaluate(
-          (stage) => stage.getBoundingClientRect().width / (stage as HTMLElement).offsetWidth,
-        ),
-    )
-    .toBeCloseTo(1, 2);
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/quote/today', (route) => route.fulfill({ json: today }));
+test.beforeEach(async ({ context, mouseLands }) => {
+  test.skip(!mouseLands, 'Playwright’s WebKit misplaces the mouse on this machine');
+  await context.route('**/api/quote/today', (route) => route.fulfill({ json: today }));
 });
 
 /**
@@ -51,17 +40,23 @@ async function expectTapTarget(page: Page, selector: string) {
   await showDesk(page);
 }
 
-test('keeps today’s quote in the card box on the desk, with removal undoable', async ({ page }) => {
-  await page.goto('/');
-  const heart = page.getByRole('button', { name: 'Favorite', exact: true });
+test('keeps today’s quote in the card box on the desk, with removal undoable', async ({
+  context,
+  page: firstVisit,
+}) => {
+  await firstVisit.goto('/');
+  const heart = firstVisit.getByRole('button', { name: 'Favorite', exact: true });
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
   const size = await heart.boundingBox();
   expect(size?.width).toBeGreaterThanOrEqual(44);
   expect(size?.height).toBeGreaterThanOrEqual(44);
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await firstVisit.close();
 
-  await page.reload();
+  // A new tab, because Chromium sometimes stops drawing after a reload on a busy machine.
+  const page = await context.newPage();
+  await page.goto('/');
   await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -175,64 +170,60 @@ test('carries the box’s own card out to the sheet, and back in through a secon
   });
 });
 
-test('keeps the box’s keyboard highlight while the pointer is over it', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'hover needs a fine pointer');
-  await page.goto('/');
-  await showDesk(page);
-  const box = page.locator('.card-box-trigger');
-  const highlight = () =>
-    box.evaluate((button) => getComputedStyle(button, '::before').backgroundColor);
-  await box.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(box).toBeFocused();
-  const focused = await highlight();
-  await box.hover();
-  expect(await highlight()).toBe(focused);
+test.describe('with a mouse', () => {
+  test.skip(({ isMobile }) => isMobile, 'hover needs a fine pointer');
+
+  test('keeps the box’s keyboard highlight while the pointer is over it', async ({ page }) => {
+    await page.goto('/');
+    await showDesk(page);
+    const box = page.locator('.card-box-trigger');
+    const highlight = () =>
+      box.evaluate((button) => getComputedStyle(button, '::before').backgroundColor);
+    await box.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(box).toBeFocused();
+    const focused = await highlight();
+    await box.hover();
+    expect(await highlight()).toBe(focused);
+  });
+
+  test('fills the box’s heart with red on hover, without tinting the box', async ({ page }) => {
+    await page.goto('/');
+    await showDesk(page);
+    const box = page.locator('.card-box-trigger');
+    const fill = page.locator('.card-box-mark .heart-fill');
+    const scale = () => fill.evaluate((rect) => new DOMMatrix(getComputedStyle(rect).transform).d);
+    expect(await scale()).toBe(0);
+    await box.hover();
+    await expect.poll(scale).toBe(1);
+    expect(await fill.evaluate((rect) => getComputedStyle(rect).fill)).toBe('rgb(229, 72, 77)');
+    expect(
+      await box.evaluate((button) => getComputedStyle(button, '::before').backgroundColor),
+    ).toBe('rgba(0, 0, 0, 0)');
+    await page.mouse.move(0, 0);
+    await expect.poll(scale).toBe(0);
+  });
 });
 
-test('fills the box’s heart with red on hover, without tinting the box', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'hover needs a fine pointer');
-  await page.goto('/');
-  await showDesk(page);
-  const box = page.locator('.card-box-trigger');
-  const fill = page.locator('.card-box-mark .heart-fill');
-  const scale = () => fill.evaluate((rect) => new DOMMatrix(getComputedStyle(rect).transform).d);
-  expect(await scale()).toBe(0);
-  await box.hover();
-  await expect.poll(scale).toBe(1);
-  expect(await fill.evaluate((rect) => getComputedStyle(rect).fill)).toBe('rgb(229, 72, 77)');
-  expect(await box.evaluate((button) => getComputedStyle(button, '::before').backgroundColor)).toBe(
-    'rgba(0, 0, 0, 0)',
-  );
-  await page.mouse.move(0, 0);
-  await expect.poll(scale).toBe(0);
-});
+test.describe('with a touch screen', () => {
+  test.skip(({ isMobile }) => !isMobile, 'a fine pointer shows the red on hover instead');
 
-test('keeps the box’s heart red on touch screens while it holds a favorite', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, 'a fine pointer shows the red on hover instead');
-  await page.goto('/');
-  const fill = page.locator('.card-box-mark .heart-fill');
-  const outline = page.locator('.card-box-mark .heart-outline');
-  const scale = () => fill.evaluate((rect) => new DOMMatrix(getComputedStyle(rect).transform).d);
-  const stroke = () => outline.evaluate((path) => getComputedStyle(path).stroke);
-  await showDesk(page);
-  expect(await scale()).toBe(0);
-  expect(await stroke()).not.toBe('rgb(229, 72, 77)');
-  await page.locator('.scene-quote').evaluate((scene) => scene.scrollIntoView());
-  await page.getByRole('button', { name: 'Favorite', exact: true }).click();
-  await showDesk(page);
-  await expect.poll(scale).toBe(1);
-  expect(await stroke()).toBe('rgb(229, 72, 77)');
+  test('keeps the box’s heart red on touch screens while it holds a favorite', async ({ page }) => {
+    await page.goto('/');
+    const fill = page.locator('.card-box-mark .heart-fill');
+    const outline = page.locator('.card-box-mark .heart-outline');
+    const scale = () => fill.evaluate((rect) => new DOMMatrix(getComputedStyle(rect).transform).d);
+    const stroke = () => outline.evaluate((path) => getComputedStyle(path).stroke);
+    await showDesk(page);
+    expect(await scale()).toBe(0);
+    expect(await stroke()).not.toBe('rgb(229, 72, 77)');
+    await page.locator('.scene-quote').evaluate((scene) => scene.scrollIntoView());
+    await page.getByRole('button', { name: 'Favorite', exact: true }).click();
+    await showDesk(page);
+    await expect.poll(scale).toBe(1);
+    expect(await stroke()).toBe('rgb(229, 72, 77)');
+  });
 });
 
 test('fills the quote’s heart with red progressively when pressed, and drains it', async ({

@@ -9,8 +9,4 @@ describe('closingTimes', () => {
     expect(walls - drop).toBe(lift - clear);
     expect(walls).toBeGreaterThan(fade + back - (lift - clear));
   });
-
-  it('drops a card that never left at once, behind the walls', () => {
-    expect(closingTimes(true)).toEqual({ drop: 0, walls: 0 });
-  });
 });

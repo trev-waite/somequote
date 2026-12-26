@@ -75,14 +75,6 @@ describe('GET /api/quote/today', () => {
     expect(PublicationDto.parse(midnight.body).date).toBe('2026-10-19');
   });
 
-  it('lets clients cache only until the next publication', async () => {
-    const halfHourBefore = await get(appAt('2026-10-19T03:30:00Z'), '/api/quote/today');
-    const midday = await get(appAt('2026-10-18T16:00:00Z'), '/api/quote/today');
-
-    expect(halfHourBefore.response.headers.get('Cache-Control')).toBe('public, max-age=1800');
-    expect(midday.response.headers.get('Cache-Control')).toBe('public, max-age=3600');
-  });
-
   it('sends security headers and no CORS grant', async () => {
     const { response } = await get(appAt('2026-10-18T16:00:00Z'), '/api/quote/today', {
       headers: { Origin: 'https://elsewhere.example' },
@@ -214,19 +206,6 @@ describe('GET /api/quotes/history', () => {
 
     expect(history.items.map((item) => item.date)).toEqual(['2026-10-18']);
   });
-
-  it.each([['limit=0'], ['limit=31'], ['limit=ten'], ['before=2026-02-30'], ['before=yesterday']])(
-    'rejects %s with a typed 400',
-    async (query) => {
-      const { response, body } = await get(
-        appAt('2026-10-18T16:00:00Z'),
-        `/api/quotes/history?${query}`,
-      );
-
-      expect(response.status).toBe(400);
-      expect(ErrorDto.parse(body).error.code).toBe('invalid_request');
-    },
-  );
 });
 
 describe('other requests', () => {

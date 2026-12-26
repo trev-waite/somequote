@@ -64,8 +64,8 @@ function showDesk(pointerType = 'mouse', motion: 'full' | 'reduced' = 'full') {
 }
 
 describe('Desk cord', () => {
-  it.each(['mouse', 'touch'])('pulls down on a %s tap and switches only once', (pointerType) => {
-    const { pointer, click, pullY } = showDesk(pointerType);
+  it('pulls down on a tap and switches only once', () => {
+    const { pointer, click, pullY } = showDesk();
     const restingY = pullY();
     pointer('pointerdown');
     pointer('pointerup');

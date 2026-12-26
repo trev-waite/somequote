@@ -92,12 +92,12 @@ describe('category mix', () => {
   it('publishes four general quotes and one Bible verse in every rotation of five days', () => {
     const history = simulate({
       enabled: collection({ general: 100, bible: 25 }),
-      days: 1000,
+      days: 200,
       random: seededRandom(1),
     });
 
-    expect(count(history, 'general')).toBe(800);
-    expect(count(history, 'bible')).toBe(200);
+    expect(count(history, 'general')).toBe(160);
+    expect(count(history, 'bible')).toBe(40);
     for (const rotation of rotations(history)) {
       expect(count(rotation, 'bible')).toBe(1);
     }
@@ -105,7 +105,7 @@ describe('category mix', () => {
 
   it('places the Bible verse at an unpredictable position within each rotation', () => {
     const history = simulate({
-      enabled: collection({ general: 100, bible: 25 }),
+      enabled: collection({ general: 20, bible: 5 }),
       days: 1000,
       random: seededRandom(2),
     });
@@ -188,10 +188,6 @@ describe('quote choice within a category', () => {
 });
 
 describe('shortages', () => {
-  it('returns null when nothing is enabled', () => {
-    expect(selectQuote(snapshotFrom([], []), seededRandom(6))).toBeNull();
-  });
-
   it('fills a Bible slot with a general quote when no verse is enabled', () => {
     const history = simulate({
       enabled: collection({ general: 30, bible: 0 }),

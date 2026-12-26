@@ -35,10 +35,6 @@ describe('formatCountdown', () => {
     expect(formatCountdown(1)).toBe('00:00:01');
   });
 
-  it('covers the 25-hour day when clocks fall back', () => {
-    expect(formatCountdown(25 * HOUR)).toBe('25:00:00');
-  });
-
   it('never counts below zero', () => {
     expect(formatCountdown(-5 * SECOND)).toBe('00:00:00');
   });

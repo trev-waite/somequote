@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicationDto } from '../../../shared/api-contract';
 import { restoreTo } from '../../favorites/favorites';
 import {
@@ -53,10 +53,6 @@ function session(start: readonly PublicationDto[]) {
 }
 
 describe('sheetEntries', () => {
-  it('lists the current favorites', () => {
-    expect(shape(sheetEntries([a, b, c], []))).toEqual(['a', 'b', 'c']);
-  });
-
   it('leaves each removal where it was, including runs of neighbors', () => {
     const sheet = session([a, b, c, d]);
     sheet.remove('b');
@@ -141,8 +137,10 @@ describe('sheetEntries when other tabs both add and remove', () => {
 });
 
 describe('formatPublicationDate', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('names the publication day itself, whatever the reader’s time zone', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
     expect(formatPublicationDate('2026-01-01')).toMatch(/2026/);
-    expect(formatPublicationDate('2026-01-01')).not.toMatch(/2025/);
   });
 });

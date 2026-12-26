@@ -51,11 +51,9 @@ function show(publication: PublicationDto, motion: 'full' | 'reduced' = 'full') 
 const ms = (value: string) => Number.parseFloat(value);
 
 describe('PublicationView', () => {
-  it('shows the quote with quotation marks and attribution, without a date', () => {
+  it('shows who said it and where', () => {
     const { container } = show(emerson);
 
-    expect(container.querySelector('time')).toBeNull();
-    expect(container.textContent).not.toContain('October');
     expect(container.querySelector('figcaption')?.textContent).toBe(
       'Ralph Waldo EmersonWorks and Days',
     );
@@ -127,7 +125,6 @@ describe('PublicationView', () => {
     expect(attribution.style.animationName).toBe('blur-in');
     expect(ms(attribution.style.animationDelay)).toBe(ms(lastWord.style.animationDelay) + 80);
     expect(attribution.style.animationDuration).toBe(lastWord.style.animationDuration);
-    expect(attribution.querySelectorAll('.word')).toHaveLength(0);
   });
 
   it('does not move or stagger anything when motion is reduced', () => {

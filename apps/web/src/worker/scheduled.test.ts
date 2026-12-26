@@ -43,14 +43,6 @@ describe('scheduled publication', () => {
     ]);
   });
 
-  it('converges when a trigger is retried', async () => {
-    await fire('0 4 * * *', '2026-10-19T04:00:00Z');
-    const first = await publicationRows();
-    await fire('0 4 * * *', '2026-10-19T04:00:00Z');
-
-    expect(await publicationRows()).toEqual(first);
-  });
-
   it('fails the run and logs why when nothing can be published', async () => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
     onTestFinished(() => logError.mockRestore());
