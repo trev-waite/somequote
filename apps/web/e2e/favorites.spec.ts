@@ -239,9 +239,8 @@ test('fills the quote’s heart with red progressively when pressed, and drains 
     const rect = button.querySelector('.heart-fill') as SVGRectElement;
     const read = () => new DOMMatrix(getComputedStyle(rect).transform).d;
     (button as HTMLButtonElement).click();
-    for (let frame = 0; frame < 30 && rect.getAnimations().length === 0; frame++) {
-      await new Promise(requestAnimationFrame);
-    }
+    // React renders the press in a microtask. Waiting for a frame can outlast the whole transition.
+    await Promise.resolve();
     const [transition] = rect.getAnimations();
     if (!transition) return [];
     transition.pause();
