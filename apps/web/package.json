@@ -22,24 +22,24 @@
   "dependencies": {
     "@somequote/content": "workspace:*",
     "@somequote/core": "workspace:*",
-    "effect": "4.2.1",
-    "hono": "5.0.4",
+    "effect": "4.2.2",
+    "hono": "5.0.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.3",
-    "@cloudflare/vitest-plugin": "1.13.1",
+    "@cloudflare/vite-plugin": "1.72.4",
+    "@cloudflare/vitest-plugin": "1.13.2",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "happy-dom": "21.0.4",
     "typescript": "7.1.2",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2",
-    "wrangler": "4.176.1"
+    "wrangler": "4.177.0"
   }
 }
