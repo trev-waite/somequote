@@ -8,12 +8,7 @@ export const groups = {
   },
   contract: {
     name: 'contract',
-    include: [
-      'contracts/**/*.test.ts',
-      'src/client/**/*.contract.test.ts',
-      'src/shared/**/*.test.ts',
-      'scripts/**/*.test.ts',
-    ],
+    include: ['contracts/**/*.test.ts', 'src/shared/**/*.test.ts', 'scripts/**/*.test.ts'],
   },
   react: {
     name: 'react-integration',

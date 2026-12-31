@@ -72,10 +72,33 @@ it.each([
   ['src/client/new/logic.test.ts', 'unit'],
   ['src/client/new/logic.integration.test.ts', 'react-integration'],
   ['src/client/new/Thing.test.tsx', 'react-integration'],
-  ['src/client/new/motion.contract.test.ts', 'contract'],
+  ['contracts/motion.contract.test.ts', 'contract'],
   ['src/shared/shape.test.ts', 'contract'],
   ['contracts/round-trip.test.ts', 'contract'],
   ['src/worker/api/new.test.ts', 'worker-integration'],
 ])('assigns %s exactly once', (file, group) => {
   expect(groupsFor(file)).toEqual([group]);
+});
+
+it('rejects misplaced contracts and unknown test locations', () => {
+  expect(groupsFor('src/client/card.contract.test.ts')).toEqual([]);
+  expect(groupsFor('other/card.test.ts')).toEqual([]);
+  expect(violations('apps/web/src/worker/card.contract.test.ts', '')).toHaveLength(1);
+  expect(violations('apps/web/src/worker/contracts/card.contract.test.ts', '')).toEqual([]);
+});
+
+it.each([
+  "import {render} from '@testing-library/react'",
+
+  "document.createElement('div')",
+])('keeps runtime APIs out of units: %s', (source) => {
+  expect(violations('apps/web/src/client/card.test.ts', source)).toHaveLength(1);
+  expect(violations('apps/web/src/client/card.integration.test.ts', source)).toEqual([]);
+});
+
+it('keeps Worker bindings in workerd and integration tests out of contracts', () => {
+  const code = "import('cloudflare:test')";
+  expect(violations('apps/web/src/client/card.integration.test.ts', code)).toHaveLength(1);
+  expect(violations('apps/web/src/worker/card.test.ts', code)).toEqual([]);
+  expect(violations('apps/web/contracts/card.integration.test.ts', '')).toHaveLength(1);
 });
