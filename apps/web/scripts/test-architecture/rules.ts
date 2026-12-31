@@ -110,7 +110,28 @@ export function violations(file: string, source: string): string[] {
     },
     CallExpression(node) {
       const name = pathOf(node.callee);
-      const arg = node.arguments[0];
+      const [arg, options] = node.arguments;
+      if (options?.type === 'ObjectExpression') {
+        const registration = name.split('.').some((part) => registrations.has(part));
+        for (const property of options.properties) {
+          if (property.type !== 'Property') continue;
+          const key = pathOf(property.key) || literal(property.key);
+          const value = property.value;
+          if (
+            registration &&
+            /^(only|skip|todo)$/.test(key) &&
+            !(value.type === 'Literal' && value.value === false)
+          )
+            fail(property, runnable);
+          if (
+            !contract &&
+            name === 'import.meta.glob' &&
+            key === 'query' &&
+            /[?&]raw\b/.test(literal(value))
+          )
+            fail(property, executable);
+        }
+      }
       if (
         !visitor &&
         /\.(use|extend)$/.test(name) &&

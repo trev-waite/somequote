@@ -13,6 +13,7 @@ it('allows execution, rendering, types and intentional style contracts', () => {
       `
     import type { Stats } from 'node:fs';
     import { Thing } from './Thing';
+    it('runs', { skip: false }, fn);
     render(<Thing />); // test.skip('example')
     expect(label()).toBe('Bun.file("Thing.tsx")');
   `,
@@ -25,6 +26,10 @@ it('allows execution, rendering, types and intentional style contracts', () => {
 });
 
 it.each([
+  'it("case", { skip: true }, fn)',
+  'describe("suite", { only: true }, fn)',
+  'test("case", { todo: true }, fn)',
+  'import.meta.glob("./*.tsx", { query: "?raw" })',
   'import text from "./Thing.tsx?raw"',
   'import("./Thing.tsx?raw")',
   'import { readFileSync as read } from "node:fs"',
