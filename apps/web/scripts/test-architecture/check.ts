@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import benchmark from '../../playwright.benchmark.config';
 import browser from '../../playwright.config';
 import vitest from '../../vitest.config';
-import { groups, groupsFor } from './groups';
+import { browserProjects, groups, groupsFor } from './groups';
 import { violations } from './rules';
 
 const files = globSync(
@@ -47,10 +47,7 @@ requireCoverage(
   projects.map((project) => project.test.name),
   Object.values(groups).map((group) => group.name),
 );
-const suites = jobs.browser.strategy.matrix.include.flatMap(({ suite }) => {
-  const [command, ...args] = suite.split(/\s+/);
-  return args.map((arg) => `${command} ${arg}`);
-});
+const suites = jobs.browser.strategy.matrix.include.flatMap(({ suite }) => browserProjects(suite));
 const suiteCommand = `bun run \${{ matrix.suite }}`;
 if (!jobs.browser.steps.some((step) => step.run === suiteCommand))
   problems.push('CI must run each browser suite.');

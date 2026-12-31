@@ -120,6 +120,11 @@ export function violations(file: string, source: string): string[] {
     },
     MemberExpression(node) {
       const name = pathOf(node);
+      if (
+        unit &&
+        /^(globalThis\.)?(document|window|localStorage|sessionStorage)$/.test(pathOf(node.object))
+      )
+        fail(node, 'Use a React integration test for browser APIs.');
       const parts = name.split('.');
       const method = parts.pop() ?? '';
       if (
@@ -139,8 +144,6 @@ export function violations(file: string, source: string): string[] {
     },
     CallExpression(node) {
       const name = pathOf(node.callee);
-      if (unit && /^(globalThis\.)?(document|window|localStorage|sessionStorage)\./.test(name))
-        fail(node, 'Use a React integration test for browser APIs.');
       const [arg, options] = node.arguments;
       if (options?.type === 'ObjectExpression') {
         const registration = name.split('.').some((part) => registrations.has(part));

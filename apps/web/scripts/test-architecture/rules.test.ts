@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { groupsFor } from './groups';
+import { browserProjects, groupsFor } from './groups';
 import { violations } from './rules';
 
 const component = 'apps/web/src/client/Thing.test.tsx';
@@ -101,4 +101,19 @@ it('keeps Worker bindings in workerd and integration tests out of contracts', ()
   expect(violations('apps/web/src/client/card.integration.test.ts', code)).toHaveLength(1);
   expect(violations('apps/web/src/worker/card.test.ts', code)).toEqual([]);
   expect(violations('apps/web/contracts/card.integration.test.ts', '')).toHaveLength(1);
+});
+
+it('requires project selectors and preserves duplicates for the coverage comparison', () => {
+  expect(() => browserProjects('test:e2e')).toThrow();
+  expect(() => browserProjects('benchmark --project --workers=2')).toThrow();
+  expect(browserProjects('test:e2e --workers=2 --project desktop --project=desktop')).toEqual([
+    'test:e2e --project=desktop',
+    'test:e2e --project=desktop',
+  ]);
+});
+
+it('allows feature detection but keeps DOM reads out of units', () => {
+  const file = 'apps/web/src/client/card.test.ts';
+  expect(violations(file, 'typeof window')).toEqual([]);
+  expect(violations(file, 'window.innerWidth')).toHaveLength(1);
 });
