@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '../e2e/visitor';
+import { expect, type Page, requireWorkingMouse, test } from '../e2e/visitor';
 
 declare global {
   interface Window {
@@ -156,7 +156,7 @@ test('benchmarks scroll and magnifier work and guards against repeated geometry 
   browserName,
   mouseLands,
 }, testInfo) => {
-  test.skip(!mouseLands, 'Playwright’s WebKit misplaces the mouse on this machine');
+  requireWorkingMouse(mouseLands);
   await page.goto('/');
   await expect(page.locator('blockquote')).toBeVisible();
   await page.waitForFunction(

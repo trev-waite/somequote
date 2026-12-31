@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { addDays, parsePublicationDate, publicationStartsAt } from '@somequote/core';
 import { describe, expect, it } from 'vitest';
 import ciWorkflow from '../../../../.github/workflows/ci.yml?raw';
 import secretsWorkflow from '../../../../.github/workflows/secrets.yml?raw';
@@ -12,7 +13,26 @@ const releaseJob = ciWorkflow.slice(ciWorkflow.indexOf('\n  release:'));
 const deploymentWorkflow = ciWorkflow.slice(0, ciWorkflow.indexOf('\n  release:'));
 const deployJob = deploymentWorkflow.slice(deploymentWorkflow.indexOf('\n  deploy:'));
 
+const configuredCrons = (() => {
+  const match = /"crons":\s*\[([^\]]*)\]/.exec(wranglerConfig);
+  return [...(match?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((cron) => cron[1] ?? '');
+})();
+
 describe('deployment configuration', () => {
+  it('has a configured trigger at Eastern midnight on every day', () => {
+    const hours = configuredCrons.map((cron) => {
+      const match = /^0 (\d{1,2}) \* \* \*$/.exec(cron);
+      if (!match) throw new Error(`Unexpected cron expression: ${cron}`);
+      return Number(match[1]);
+    });
+
+    for (let day = parsePublicationDate('2026-01-01'); day < '2031-01-01'; day = addDays(day, 1)) {
+      const midnight = publicationStartsAt(day);
+      expect(midnight.getUTCMinutes()).toBe(0);
+      expect(hours).toContain(midnight.getUTCHours());
+    }
+  });
+
   it('serves only on the custom domain, where the zone forces HTTPS and applies WAF rules', () => {
     expect(wranglerConfig).toMatch(/"pattern":\s*"somequote\.com",\s*"custom_domain":\s*true/);
     expect(wranglerConfig).toMatch(/"workers_dev":\s*false/);

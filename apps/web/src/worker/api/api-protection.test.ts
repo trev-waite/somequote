@@ -5,9 +5,10 @@ import { seededRandom } from '@somequote/core/testing';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ErrorDto, HistoryDto, PublicationDto } from '../../shared/api-contract';
 import { D1QuoteRepository } from '../db/d1-quote-repository';
-import { generalQuote, insertQuotes, quotes, resetDatabase } from '../test-support';
+import { generalQuote, insertQuotes, quotes } from '../test-support';
 import { createApp } from './app';
 import { rateLimitClient } from './rate-limit';
+import { checkedBody } from './test-response';
 
 let clock: Date;
 let cache: Cache;
@@ -23,13 +24,12 @@ async function request(path: string, headers?: HeadersInit) {
     { ...env, API_RATE_LIMITER: { limit } },
     ctx,
   );
-  const body = (await response.json()) as unknown;
+  const body = await checkedBody(response, path);
   await waitOnExecutionContext(ctx);
   return { response, body };
 }
 
 beforeEach(async () => {
-  await resetDatabase();
   await insertQuotes(quotes('general', 10, generalQuote));
   clock = new Date('2026-10-18T16:00:00Z');
   cache = await caches.open(`api-protection-${crypto.randomUUID()}`);
@@ -50,7 +50,6 @@ describe('shared API caching', () => {
 
     expect(second.body).toEqual(first.body);
     expect(repositoryFor).toHaveBeenCalledTimes(1);
-    expect(second.response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(second.response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
   });
 
@@ -130,7 +129,6 @@ describe('shared API caching', () => {
     await env.DB.prepare('UPDATE quotes SET enabled = 0').run();
     const failure = await request('/api/quote/today');
     expect(failure.response.status).toBe(503);
-    expect(failure.response.headers.get('Cache-Control')).toBe('no-store');
 
     await env.DB.prepare('UPDATE quotes SET enabled = 1').run();
     const success = await request('/api/quote/today');
@@ -209,7 +207,6 @@ describe('history query validation', () => {
 
     expect(response.status).toBe(400);
     expect(ErrorDto.parse(body).error.code).toBe('invalid_request');
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(match).not.toHaveBeenCalled();
     expect(repositoryFor).not.toHaveBeenCalled();
   });
@@ -227,8 +224,6 @@ describe('API throttling', () => {
       expect(response.status).toBe(429);
       expect(ErrorDto.parse(body).error.code).toBe('rate_limited');
       expect(response.headers.get('Retry-After')).toBe('60');
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-      expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     }
     expect(repositoryFor).toHaveBeenCalledTimes(1);
 

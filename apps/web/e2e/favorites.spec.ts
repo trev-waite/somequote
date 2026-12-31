@@ -1,20 +1,18 @@
 import { showDesk } from './desk';
-import { expect, type Page, test } from './visitor';
+import { mockToday } from './mock-today';
+import { expect, type Page, requirePointer, requireWorkingMouse, test } from './visitor';
 
-const today = {
-  date: '2026-11-24',
-  quote: {
-    category: 'general',
-    id: 'favorites-e2e-today',
-    text: 'If you laugh, you think, and you cry, that’s a full day.',
-    author: 'Jim Valvano',
-    source: 'ESPY Awards speech, 1993',
-  },
+const quote = {
+  category: 'general',
+  id: 'favorites-e2e-today',
+  text: 'If you laugh, you think, and you cry, that’s a full day.',
+  author: 'Jim Valvano',
+  source: 'ESPY Awards speech, 1993',
 } as const;
 
 test.beforeEach(async ({ context, mouseLands }) => {
-  test.skip(!mouseLands, 'Playwright’s WebKit misplaces the mouse on this machine');
-  await context.route('**/api/quote/today', (route) => route.fulfill({ json: today }));
+  requireWorkingMouse(mouseLands);
+  await mockToday(context, quote);
 });
 
 /**
@@ -69,7 +67,7 @@ test('keeps today’s quote in the card box on the desk, with removal undoable',
 
   const sheet = page.getByRole('dialog', { name: 'Favorites' });
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('blockquote')).toHaveText(`“${today.quote.text}”`);
+  await expect(sheet.locator('blockquote')).toHaveText(`“${quote.text}”`);
   await sheet.getByRole('button', { name: 'Remove' }).click();
   await expect(sheet.getByRole('button', { name: 'Undo' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Favorites, 0 quotes' })).toBeAttached();
@@ -101,13 +99,10 @@ test('closes the sheet from its scrim and locks the page behind it', async ({ pa
 
 test('keeps the heart out of reach until the quote reveals it', async ({ page }) => {
   const long = {
-    ...today,
-    quote: {
-      ...today.quote,
-      text: 'It is not the critic who counts; not the man who points out how the strong man stumbles, or where the doer of deeds could have done them better. The credit belongs to the man who is actually in the arena.',
-    },
+    ...quote,
+    text: 'It is not the critic who counts; not the man who points out how the strong man stumbles, or where the doer of deeds could have done them better. The credit belongs to the man who is actually in the arena.',
   };
-  await page.route('**/api/quote/today', (route) => route.fulfill({ json: long }));
+  await mockToday(page, long);
   await page.goto('/');
   const heart = page.locator('.favorite-toggle');
   const early = await heart.evaluate((button) => {
@@ -171,7 +166,7 @@ test('carries the box’s own card out to the sheet, and back in through a secon
 });
 
 test.describe('with a mouse', () => {
-  test.skip(({ isMobile }) => isMobile, 'hover needs a fine pointer');
+  requirePointer('mouse');
 
   test('keeps the box’s keyboard highlight while the pointer is over it', async ({ page }) => {
     await page.goto('/');
@@ -207,7 +202,7 @@ test.describe('with a mouse', () => {
 });
 
 test.describe('with a touch screen', () => {
-  test.skip(({ isMobile }) => !isMobile, 'a fine pointer shows the red on hover instead');
+  requirePointer('touch');
 
   test('keeps the box’s heart red on touch screens while it holds a favorite', async ({ page }) => {
     await page.goto('/');

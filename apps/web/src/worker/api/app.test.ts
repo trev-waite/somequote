@@ -5,15 +5,9 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorDto, HistoryDto, PublicationDto } from '../../shared/api-contract';
 import { D1QuoteRepository } from '../db/d1-quote-repository';
-import {
-  bibleVerse,
-  generalQuote,
-  insertQuotes,
-  publicationRows,
-  quotes,
-  resetDatabase,
-} from '../test-support';
+import { bibleVerse, generalQuote, insertQuotes, publicationRows, quotes } from '../test-support';
 import { createApp } from './app';
+import { checkedBody } from './test-response';
 
 let clock = new Date('2026-10-18T16:00:00Z');
 /** Each request comes from its own address, so these tests never meet the real rate limiter. */
@@ -33,11 +27,10 @@ async function get(app: ReturnType<typeof createApp>, path: string, init?: Reque
   requestNumber++;
   headers.set('CF-Connecting-IP', `10.0.${requestNumber >> 8}.${requestNumber & 255}`);
   const response = await app.request(path, { ...init, headers }, env);
-  return { response, body: (await response.json()) as unknown };
+  return { response, body: await checkedBody(response, path) };
 }
 
 beforeEach(async () => {
-  await resetDatabase();
   await insertQuotes([...quotes('general', 12, generalQuote), ...quotes('verse', 3, bibleVerse)]);
 });
 
@@ -50,7 +43,6 @@ describe('GET /api/quote/today', () => {
     const { response, body } = await get(appAt('2026-10-18T16:00:00Z'), '/api/quote/today');
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('Content-Type')).toMatch(/^application\/json/);
     const publication = PublicationDto.parse(body);
     expect(publication.date).toBe('2026-10-18');
   });
@@ -80,7 +72,6 @@ describe('GET /api/quote/today', () => {
       headers: { Origin: 'https://elsewhere.example' },
     });
 
-    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     expect(response.headers.get('X-Frame-Options')).toBe('DENY');
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
@@ -93,7 +84,6 @@ describe('GET /api/quote/today', () => {
     const { response, body } = await get(appAt('2026-10-18T16:00:00Z'), '/api/quote/today');
 
     expect(response.status).toBe(503);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(ErrorDto.parse(body).error.code).toBe('no_quote_available');
     expect(logError).toHaveBeenCalledWith(
       expect.objectContaining({

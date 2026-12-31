@@ -1,5 +1,6 @@
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
+import { groups } from './scripts/test-architecture/groups.ts';
 
 export default defineConfig({
   test: {
@@ -14,17 +15,13 @@ export default defineConfig({
           })),
         ],
         test: {
-          name: 'worker',
-          include: ['src/worker/**/*.test.ts'],
+          ...groups.worker,
+          setupFiles: ['./src/worker/test-setup.ts'],
         },
       },
-      {
-        test: {
-          name: 'client',
-          environment: 'happy-dom',
-          include: ['src/client/**/*.test.{ts,tsx}'],
-        },
-      },
+      { test: { ...groups.react, environment: 'happy-dom' } },
+      { test: groups.unit },
+      { test: groups.contract },
     ],
   },
 });

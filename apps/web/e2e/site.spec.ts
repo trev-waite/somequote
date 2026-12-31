@@ -1,4 +1,4 @@
-import { browserProblems } from './browser-problems';
+import { mockToday } from './mock-today';
 import { expect, test } from './visitor';
 
 for (const { quote, label, url } of [
@@ -26,9 +26,7 @@ for (const { quote, label, url } of [
   },
 ]) {
   test(`opens the Grokipedia entry for ${label} from the keyboard`, async ({ page, context }) => {
-    await page.route('**/api/quote/today', (route) =>
-      route.fulfill({ json: { date: '2026-10-24', quote } }),
-    );
+    await mockToday(page, quote);
     await context.route('https://grokipedia.com/**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<title>Attribution destination</title>' }),
     );
@@ -174,7 +172,6 @@ test('the quote grows back until the page reaches the top, even with the toolbar
 });
 
 test('the lamp switches the color scheme and the choice survives a reload', async ({ page }) => {
-  const problems = browserProblems(page);
   await page.goto('/');
   const scheme = () => page.evaluate(() => document.documentElement.dataset.colorScheme);
   const before = await scheme();
@@ -185,5 +182,4 @@ test('the lamp switches the color scheme and the choice survives a reload', asyn
   await page.reload();
 
   expect(await scheme()).toBe(chosen);
-  expect(problems).toEqual([]);
 });

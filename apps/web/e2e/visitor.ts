@@ -1,12 +1,18 @@
-import { test as base } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 
-export { expect, type Page } from '@playwright/test';
+import { browserProblems } from './browser-problems';
+
+export type { Page } from '@playwright/test';
+export { expect };
 
 /**
  * Each test is a separate visitor to the API's per-IP rate limit, as separate people would be. The
  * local Worker takes the address from this header; in production Cloudflare sets it.
  */
-export const test = base.extend<object, { mouseLands: boolean }>({
+export const test = base.extend<
+  { expectedFault: 'csp' | 'integrity' | 'desk' | undefined },
+  { mouseLands: boolean }
+>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures take their dependencies first
   extraHTTPHeaders: async ({}, use) => {
     const address = crypto.getRandomValues(new Uint8Array(3)).join('.');
@@ -37,7 +43,9 @@ export const test = base.extend<object, { mouseLands: boolean }>({
     { scope: 'worker' },
   ],
 
-  context: async ({ context, browserName }, use) => {
+  expectedFault: undefined,
+  context: async ({ context, browserName, expectedFault }, use) => {
+    const problems = browserProblems(context);
     if (browserName === 'webkit') {
       // WebKit upgrades loopback HTTP assets to TLS. Keep the rest of the production CSP intact.
       await context.route('**/*', async (route) => {
@@ -49,11 +57,30 @@ export const test = base.extend<object, { mouseLands: boolean }>({
       });
     }
     await use(context);
+    const expected = {
+      csp: /^console: .*inline script.*Content Security Policy/i,
+      integrity: /^(console: .*integrity|request failed: .*\/assets\/index-.*\.js)/i,
+      desk: /^(request failed: |console: ).*\/assets\/Desk-.*\.js/,
+    };
     // A page still loading its last assets must not fail a test that has already finished.
     await Promise.all(
       [...context.pages(), context].map((routed) =>
         routed.unrouteAll({ behavior: 'ignoreErrors' }),
       ),
     );
+    expect(
+      problems.filter((problem) => !expectedFault || !expected[expectedFault].test(problem)),
+    ).toEqual([]);
   },
 });
+
+export function requireWorkingMouse(mouseLands: boolean) {
+  test.skip(!mouseLands, 'Playwright’s WebKit misplaces the mouse on this machine');
+}
+
+export function requirePointer(pointer: 'mouse' | 'touch') {
+  test.skip(
+    ({ isMobile }) => (pointer === 'mouse' ? isMobile : !isMobile),
+    `Requires a ${pointer} pointer`,
+  );
+}

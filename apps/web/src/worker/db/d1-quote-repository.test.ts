@@ -14,14 +14,13 @@ import {
 } from '@somequote/core/publication';
 import { seededRandom } from '@somequote/core/testing';
 import { Effect } from 'effect';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   bibleVerse,
   generalQuote,
   insertQuotes,
   publicationRows,
   quotes,
-  resetDatabase,
   setEnabled,
 } from '../test-support';
 import { D1QuoteRepository } from './d1-quote-repository';
@@ -39,10 +38,6 @@ async function publishDays(days: number, from: PublicationDate = firstDay, seed 
   }
   return published;
 }
-
-beforeEach(async () => {
-  await resetDatabase();
-});
 
 describe('publishing a day', () => {
   it('converges concurrent publishers on one stored publication', async () => {
