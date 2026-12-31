@@ -54,11 +54,11 @@ Run a web group with `bun run --cwd apps/web test --project=unit`. The full suit
 | Group | Files |
 | --- | --- |
 | `unit` | Plain client `*.test.ts` files in Node |
-| `contract` | Client `*.contract.test.ts` and tests under `src/shared`, `contracts`, and `scripts` |
+| `contract` | Tests under `src/shared`, `contracts`, and `scripts` |
 | `react-integration` | Client `*.test.tsx` and `*.integration.test.ts` in happy-dom |
 | `worker-integration` | Worker `*.test.ts` in workerd with freshly migrated local D1 per test |
 
-Import and run production code in behavior tests. Keep intentional source, style, and configuration checks in `*.contract.test.ts`. Worker configuration contracts run in workerd so they can also exercise bindings.
+Import and run production code in behavior tests. Keep intentional source, style, and configuration checks in `apps/web/contracts/*.contract.test.ts`. Put contracts that need Worker bindings in `apps/web/src/worker/contracts/*.contract.test.ts`.
 
 Use `*.spec.ts` in `apps/web/e2e` for browser behavior and `apps/web/benchmarks` for timing and rendering budgets. Import `test` from `e2e/visitor` so every tab shares error and duplicate quote request checks. After a build, reproduce a browser failure with `bun run --cwd apps/web test:e2e --project=desktop --retries=0 -g 'test title'`. Use `benchmark --project=chromium` or `benchmark --project=webkit` for the separate performance runs.
 

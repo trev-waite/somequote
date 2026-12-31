@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path';
 import { type ESTree, parseSync, Visitor } from 'vite';
+import { groupsFor } from './groups';
 
 const fixture = 'apps/web/e2e/visitor';
 const executable =
@@ -35,6 +36,17 @@ export function violations(file: string, source: string): string[] {
   const parsed = parseSync(file, source);
   const problems = parsed.errors.map((error) => `${file}: ${error.message}`);
   const contract = /\.contract\.test\.tsx?$/.test(file);
+  const local = file.replace(/^apps\/web\//, '');
+  const [group] = groupsFor(local);
+  const unit = group === 'unit';
+  if (/\.integration\.test\./.test(local) && group === 'contract')
+    problems.push(`${file}:1 Move integration tests to src/client/ or src/worker/.`);
+  if (
+    contract &&
+    file.startsWith('apps/web/') &&
+    !/^(src\/worker\/)?contracts\/.*\.contract\.test\.ts$/.test(local)
+  )
+    problems.push(`${file}:1 Put shared contracts in contracts/ or src/worker/contracts/.`);
   const visitor = file === `${fixture}.ts`;
   const registrations = new Set(['it', 'test', 'describe', 'suite', 'testInfo']);
   let checked = false;
@@ -47,6 +59,16 @@ export function violations(file: string, source: string): string[] {
   function checkImport(node: ESTree.Node, name: string) {
     if (!visitor && /^(?:@playwright\/test|playwright(?:-core)?|puppeteer)(?:\/|$)/.test(name))
       fail(node, browser);
+    if (
+      group &&
+      group !== 'react-integration' &&
+      /^(?:@testing-library\/react|react-dom\/client|happy-dom|jsdom)(?:\/|$)/.test(name)
+    )
+      fail(node, 'Use a React integration test for DOM dependencies.');
+    if (group && group !== 'worker-integration' && name.startsWith('cloudflare:'))
+      fail(node, 'Move Worker tests to src/worker/.');
+    if (unit && /^(?:node:)?(child_process|worker_threads)$/.test(name))
+      fail(node, 'Keep process tests out of client units.');
     const fixtureWrites =
       file.startsWith('tools/') &&
       node.type === 'ImportDeclaration' &&
@@ -64,7 +86,26 @@ export function violations(file: string, source: string): string[] {
       fail(node, 'Extract a shared helper instead of importing another test.');
   }
 
+  const featureChecks = new WeakSet<ESTree.Node>();
+  function checkBrowserValue(node: ESTree.Node) {
+    if (
+      unit &&
+      !featureChecks.has(node) &&
+      /^(globalThis\.)?(document|window|localStorage|sessionStorage)$/.test(pathOf(node))
+    )
+      fail(node, 'Use a React integration test for browser APIs.');
+  }
+
   new Visitor({
+    UnaryExpression(node) {
+      if (node.operator === 'typeof') featureChecks.add(node.argument);
+    },
+    AssignmentExpression(node) {
+      checkBrowserValue(node.right);
+    },
+    ReturnStatement(node) {
+      if (node.argument) checkBrowserValue(node.argument);
+    },
     ImportDeclaration(node) {
       if (node.importKind === 'type') return;
       const name = node.source.value;
@@ -93,11 +134,14 @@ export function violations(file: string, source: string): string[] {
       checkImport(node, literal(node.source));
     },
     VariableDeclarator(node) {
+      if (node.init) checkBrowserValue(node.init);
       if (node.id.type === 'Identifier' && node.init && registrations.has(pathOf(node.init)))
         registrations.add(node.id.name);
     },
     MemberExpression(node) {
       const name = pathOf(node);
+      if (pathOf(node.object) === 'globalThis') checkBrowserValue(node);
+      else if (node.object.type === 'Identifier') checkBrowserValue(node.object);
       const parts = name.split('.');
       const method = parts.pop() ?? '';
       if (
@@ -117,6 +161,7 @@ export function violations(file: string, source: string): string[] {
     },
     CallExpression(node) {
       const name = pathOf(node.callee);
+      for (const arg of node.arguments) checkBrowserValue(arg);
       const [arg, options] = node.arguments;
       if (options?.type === 'ObjectExpression') {
         const registration = name.split('.').some((part) => registrations.has(part));

@@ -1,13 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { addDays, parsePublicationDate, publicationStartsAt } from '@somequote/core';
 import { describe, expect, it } from 'vitest';
-import ciWorkflow from '../../../../.github/workflows/ci.yml?raw';
-import secretsWorkflow from '../../../../.github/workflows/secrets.yml?raw';
-import zoneWorkflow from '../../../../.github/workflows/zone.yml?raw';
-import headers from '../../public/_headers?raw';
-import wranglerConfig from '../../wrangler.jsonc?raw';
-import { createApp } from './api/app';
-import { D1QuoteRepository } from './db/d1-quote-repository';
+import ciWorkflow from '../../../../../.github/workflows/ci.yml?raw';
+import secretsWorkflow from '../../../../../.github/workflows/secrets.yml?raw';
+import zoneWorkflow from '../../../../../.github/workflows/zone.yml?raw';
+import headers from '../../../public/_headers?raw';
+import wranglerConfig from '../../../wrangler.jsonc?raw';
+import { createApp } from '../api/app';
+import { D1QuoteRepository } from '../db/d1-quote-repository';
 
 const releaseJob = ciWorkflow.slice(ciWorkflow.indexOf('\n  release:'));
 const deploymentWorkflow = ciWorkflow.slice(0, ciWorkflow.indexOf('\n  release:'));
