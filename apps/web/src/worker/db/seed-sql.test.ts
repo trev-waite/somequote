@@ -3,8 +3,7 @@ import { COLLECTION, type CollectionEntry } from '@somequote/content';
 import { parsePublicationDate } from '@somequote/core';
 import { ensurePublication } from '@somequote/core/publication';
 import { Effect } from 'effect';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetDatabase } from '../test-support';
+import { describe, expect, it } from 'vitest';
 import { D1QuoteRepository } from './d1-quote-repository';
 import { seedStatements } from './seed-sql';
 
@@ -21,10 +20,6 @@ async function rows() {
 
 const repository = new D1QuoteRepository(env.DB);
 const today = parsePublicationDate('2026-10-18');
-
-beforeEach(async () => {
-  await resetDatabase();
-});
 
 describe('seeding the curated collection', () => {
   it('stores every quote exactly as written and converges when run again', async () => {

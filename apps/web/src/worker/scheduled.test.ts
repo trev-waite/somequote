@@ -1,10 +1,8 @@
 import { createScheduledController } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { addDays, parsePublicationDate, publicationStartsAt } from '@somequote/core';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import wranglerConfig from '../../wrangler.jsonc?raw';
 import worker from './index';
-import { generalQuote, insertQuotes, publicationRows, quotes, resetDatabase } from './test-support';
+import { generalQuote, insertQuotes, publicationRows, quotes } from './test-support';
 
 async function fire(cron: string, scheduledTime: string) {
   await worker.scheduled(
@@ -13,13 +11,7 @@ async function fire(cron: string, scheduledTime: string) {
   );
 }
 
-const configuredCrons = (() => {
-  const match = /"crons":\s*\[([^\]]*)\]/.exec(wranglerConfig);
-  return [...(match?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((cron) => cron[1] ?? '');
-})();
-
 beforeEach(async () => {
-  await resetDatabase();
   await insertQuotes(quotes('general', 10, generalQuote));
 });
 
@@ -57,19 +49,5 @@ describe('scheduled publication', () => {
         annotations: { cron: '0 4 * * *', date: '2026-10-19' },
       }),
     );
-  });
-
-  it('has a configured trigger at Eastern midnight on every day', () => {
-    const hours = configuredCrons.map((cron) => {
-      const match = /^0 (\d{1,2}) \* \* \*$/.exec(cron);
-      if (!match) throw new Error(`Unexpected cron expression: ${cron}`);
-      return Number(match[1]);
-    });
-
-    for (let day = parsePublicationDate('2026-01-01'); day < '2031-01-01'; day = addDays(day, 1)) {
-      const midnight = publicationStartsAt(day);
-      expect(midnight.getUTCMinutes()).toBe(0);
-      expect(hours).toContain(midnight.getUTCHours());
-    }
   });
 });

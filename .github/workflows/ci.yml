@@ -88,10 +88,13 @@ jobs:
       - name: Lint and formatting
         run: bunx biome ci --reporter=github .
 
+      - name: Test architecture
+        run: bun run lint:tests
+
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Unit, D1, and component tests
+      - name: Unit, contract, React, and Worker integration tests
         run: bun run test
 
       # PR-only: source sites change without a code change, and shouldn't block deploying a

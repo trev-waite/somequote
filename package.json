@@ -1,6 +1,6 @@
 {
   "name": "somequote",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.3",
@@ -13,7 +13,8 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "verify": "turbo run lint typecheck test build && bun run --cwd apps/web test:e2e",
-    "lint": "biome check .",
+    "lint": "biome check . && bun run lint:tests",
+    "lint:tests": "bun apps/web/scripts/test-architecture/check.ts",
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

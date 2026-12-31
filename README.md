@@ -35,7 +35,8 @@ curl "http://localhost:5173/cdn-cgi/local/scheduled?cron=0+4+*+*+*"
 | `bun run test` | Vitest across every package, including the Worker against real local D1 |
 | `bun run test:e2e` | Builds, then runs the Playwright tests against the preview |
 | `bun run benchmark:browser` | Builds, then measures startup and interaction timing in Chromium and WebKit |
-| `bun run lint` / `bun run format` | Biome check / fix |
+| `bun run lint` / `bun run format` | Biome and test architecture checks / Biome fixes |
+| `bun run lint:tests` | Check test discovery, source reads, focused or skipped cases, and browser fixtures |
 | `bun run typecheck` | TypeScript for every package |
 | `bun run content:verify-sources` | Downloads every cited source and checks each quote against it |
 | `bun run content:verify-attributions` | Checks every quote’s Grokipedia link reaches an article |
@@ -45,6 +46,21 @@ curl "http://localhost:5173/cdn-cgi/local/scheduled?cron=0+4+*+*+*"
 | `bun run release:check` | Validates the app's release version and rejects tag collisions |
 
 Before opening a PR, run `bun run verify`. Install the Playwright browsers once with `cd apps/web && bunx playwright install chromium webkit`. PRs with non-Markdown changes must also [increase the app version](doc/operations.md#release-versions).
+
+## Test discovery
+
+Run a web group with `bun run --cwd apps/web test --project=unit`. The full suite discovers all groups.
+
+| Group | Files |
+| --- | --- |
+| `unit` | Plain client `*.test.ts` files in Node |
+| `contract` | Client `*.contract.test.ts` and tests under `src/shared`, `contracts`, and `scripts` |
+| `react-integration` | Client `*.test.tsx` and `*.integration.test.ts` in happy-dom |
+| `worker-integration` | Worker `*.test.ts` in workerd with freshly migrated local D1 per test |
+
+Import and run production code in behavior tests. Keep intentional source, style, and configuration checks in `*.contract.test.ts`. Worker configuration contracts run in workerd so they can also exercise bindings.
+
+Use `*.spec.ts` in `apps/web/e2e` for browser behavior and `apps/web/benchmarks` for timing and rendering budgets. Import `test` from `e2e/visitor` so every tab shares error and duplicate quote request checks. After a build, reproduce a browser failure with `bun run --cwd apps/web test:e2e --project=desktop --retries=0 -g 'test title'`. Use `benchmark --project=chromium` or `benchmark --project=webkit` for the separate performance runs.
 
 ## Layout
 

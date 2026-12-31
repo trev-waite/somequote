@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto';
 import { PublicationDto } from '../src/shared/api-contract';
-import { browserProblems } from './browser-problems';
 import { showDesk } from './desk';
 import { expect, test } from './visitor';
 
 test('shows today’s quote under the production headers without browser errors', async ({
   page,
 }) => {
-  const problems = browserProblems(page);
   const api = await page.request.get('/api/quote/today');
   expect(api.status()).toBe(200);
   const { quote } = PublicationDto.parse(await api.json());
@@ -30,7 +28,6 @@ test('shows today’s quote under the production headers without browser errors'
   await expect(attribution).toHaveAttribute('target', '_blank');
   await expect(attribution).toHaveCSS('user-select', 'text');
   expect(await page.evaluate(() => document.fonts.check('400 1em "Instrument Serif"'))).toBe(true);
-  expect(problems).toEqual([]);
 });
 
 test('authorizes the built scripts with matching hashes and integrity', async ({
@@ -57,18 +54,21 @@ test('authorizes the built scripts with matching hashes and integrity', async ({
   }
 });
 
-test('blocks an injected inline script under the production policy', async ({ page }) => {
-  await page.route('**/', async (route) => {
-    const response = await route.fetch();
-    const html = await response.text();
-    await route.fulfill({
-      response,
-      body: html.replace('<head>', '<head><script>window.untrustedScriptRan = true</script>'),
+test.describe(() => {
+  test.use({ expectedFault: 'csp' });
+  test('blocks an injected inline script under the production policy', async ({ page }) => {
+    await page.route('**/', async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      await route.fulfill({
+        response,
+        body: html.replace('<head>', '<head><script>window.untrustedScriptRan = true</script>'),
+      });
     });
+    await page.goto('/');
+    await expect(page.locator('blockquote')).toBeVisible();
+    expect(await page.evaluate(() => Reflect.get(window, 'untrustedScriptRan'))).toBeUndefined();
   });
-  await page.goto('/');
-  await expect(page.locator('blockquote')).toBeVisible();
-  expect(await page.evaluate(() => Reflect.get(window, 'untrustedScriptRan'))).toBeUndefined();
 });
 
 test('runs the Cloudflare Web Analytics beacon the zone injects', async ({ page }) => {
@@ -96,48 +96,54 @@ test('runs the Cloudflare Web Analytics beacon the zone injects', async ({ page 
     .toBe(true);
 });
 
-test('rejects modified app bytes through Subresource Integrity', async ({ page }) => {
-  const rejected = page.waitForEvent(
-    'console',
-    (message) => message.type() === 'error' && /integrity/i.test(message.text()),
-  );
-  await page.route('**/assets/index-*.js', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      body: `${await response.text()}\nwindow.modifiedBundleRan = true;`,
+test.describe(() => {
+  test.use({ expectedFault: 'integrity' });
+  test('rejects modified app bytes through Subresource Integrity', async ({ page }) => {
+    const rejected = page.waitForEvent(
+      'console',
+      (message) => message.type() === 'error' && /integrity/i.test(message.text()),
+    );
+    await page.route('**/assets/index-*.js', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        body: `${await response.text()}\nwindow.modifiedBundleRan = true;`,
+      });
     });
+    await page.goto('/');
+    await rejected;
+    expect(await page.evaluate(() => Reflect.get(window, 'modifiedBundleRan'))).toBeUndefined();
+    await expect(page.locator('blockquote')).toHaveCount(0);
   });
-  await page.goto('/');
-  await rejected;
-  expect(await page.evaluate(() => Reflect.get(window, 'modifiedBundleRan'))).toBeUndefined();
-  await expect(page.locator('blockquote')).toHaveCount(0);
 });
 
-test('shows the quote before requesting the desk and survives a failed desk download', async ({
-  page,
-}) => {
-  let quoteMountedAtRequest = false;
-  await page.route('**/assets/Desk-*.js', async (route) => {
-    quoteMountedAtRequest = (await page.locator('blockquote').count()) === 1;
-    await route.abort('failed');
+test.describe(() => {
+  test.use({ expectedFault: 'desk' });
+  test('shows the quote before requesting the desk and survives a failed desk download', async ({
+    page,
+  }) => {
+    let quoteMountedAtRequest = false;
+    await page.route('**/assets/Desk-*.js', async (route) => {
+      quoteMountedAtRequest = (await page.locator('blockquote').count()) === 1;
+      await route.abort('failed');
+    });
+    await page.goto('/');
+    await expect(page.locator('blockquote')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('The desk couldn’t be loaded.');
+    expect(quoteMountedAtRequest).toBe(true);
+    await expect(page.locator('blockquote')).toBeVisible();
+    await page.unroute('**/assets/Desk-*.js');
+    await showDesk(page);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.locator('.desk')).toBeAttached();
+    await expect(page.locator('blockquote')).toBeVisible();
   });
-  await page.goto('/');
-  await expect(page.locator('blockquote')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('The desk couldn’t be loaded.');
-  expect(quoteMountedAtRequest).toBe(true);
-  await expect(page.locator('blockquote')).toBeVisible();
-  await page.unroute('**/assets/Desk-*.js');
-  await showDesk(page);
-  await page.getByRole('button', { name: 'Reload' }).click();
-  await expect(page.locator('.desk')).toBeAttached();
-  await expect(page.locator('blockquote')).toBeVisible();
 });
 
 test('requests today’s quote once, in parallel with the bundle', async ({ page }) => {
-  const problems = browserProblems(page);
+  const warnings: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'warning') problems.push(`console warning: ${message.text()}`);
+    if (message.type() === 'warning') warnings.push(`console warning: ${message.text()}`);
   });
   const quoteRequests: string[] = [];
   const bootstrapRequests: string[] = [];
@@ -155,7 +161,7 @@ test('requests today’s quote once, in parallel with the bundle', async ({ page
 
   expect(quoteRequests).toHaveLength(1);
   expect(bootstrapRequests).toEqual([]);
-  expect(problems).toEqual([]);
+  expect(warnings).toEqual([]);
 });
 
 test('has a social preview card with a published image', async ({ page, request }) => {

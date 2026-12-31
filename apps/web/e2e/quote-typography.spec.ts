@@ -1,3 +1,4 @@
+import { mockToday } from './mock-today';
 import { expect, test } from './visitor';
 
 const QUOTES = [
@@ -19,11 +20,7 @@ test.use({ reducedMotion: 'reduce' });
 
 for (const { text, author, source } of QUOTES) {
   test(`spaces every word of “${text.slice(0, 24)}…” evenly`, async ({ page }) => {
-    const publication = {
-      date: '2026-01-01',
-      quote: { category: 'general', id: 'spacing', text, author, source },
-    };
-    await page.route('**/api/quote/today', (route) => route.fulfill({ json: publication }));
+    await mockToday(page, { category: 'general', id: 'spacing', text, author, source });
     await page.goto('/');
     await expect(page.locator('blockquote .visually-hidden')).toHaveText(`“${text}”`);
     await page.evaluate(() => document.fonts.ready);
