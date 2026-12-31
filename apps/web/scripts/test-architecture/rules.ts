@@ -24,6 +24,13 @@ function literal(node?: ESTree.Node): string {
   return '';
 }
 
+function rawQuery(value: ESTree.Node): boolean {
+  if (value.type !== 'ObjectExpression') return /(?:^|[?&])raw\b/.test(literal(value));
+  return value.properties.some(
+    (item) => item.type === 'Property' && (pathOf(item.key) || literal(item.key)) === 'raw',
+  );
+}
+
 export function violations(file: string, source: string): string[] {
   const parsed = parseSync(file, source);
   const problems = parsed.errors.map((error) => `${file}: ${error.message}`);
@@ -119,15 +126,15 @@ export function violations(file: string, source: string): string[] {
           const value = property.value;
           if (
             registration &&
-            /^(only|skip|todo)$/.test(key) &&
+            /^(only|skip|todo|fails)$/.test(key) &&
             !(value.type === 'Literal' && value.value === false)
           )
             fail(property, runnable);
           if (
             !contract &&
             name === 'import.meta.glob' &&
-            key === 'query' &&
-            /[?&]raw\b/.test(literal(value))
+            (key === 'query' || key === 'as') &&
+            rawQuery(value)
           )
             fail(property, executable);
         }
