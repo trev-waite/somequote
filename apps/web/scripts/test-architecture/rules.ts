@@ -86,7 +86,26 @@ export function violations(file: string, source: string): string[] {
       fail(node, 'Extract a shared helper instead of importing another test.');
   }
 
+  const featureChecks = new WeakSet<ESTree.Node>();
+  function checkBrowserValue(node: ESTree.Node) {
+    if (
+      unit &&
+      !featureChecks.has(node) &&
+      /^(globalThis\.)?(document|window|localStorage|sessionStorage)$/.test(pathOf(node))
+    )
+      fail(node, 'Use a React integration test for browser APIs.');
+  }
+
   new Visitor({
+    UnaryExpression(node) {
+      if (node.operator === 'typeof') featureChecks.add(node.argument);
+    },
+    AssignmentExpression(node) {
+      checkBrowserValue(node.right);
+    },
+    ReturnStatement(node) {
+      if (node.argument) checkBrowserValue(node.argument);
+    },
     ImportDeclaration(node) {
       if (node.importKind === 'type') return;
       const name = node.source.value;
@@ -115,16 +134,14 @@ export function violations(file: string, source: string): string[] {
       checkImport(node, literal(node.source));
     },
     VariableDeclarator(node) {
+      if (node.init) checkBrowserValue(node.init);
       if (node.id.type === 'Identifier' && node.init && registrations.has(pathOf(node.init)))
         registrations.add(node.id.name);
     },
     MemberExpression(node) {
       const name = pathOf(node);
-      if (
-        unit &&
-        /^(globalThis\.)?(document|window|localStorage|sessionStorage)$/.test(pathOf(node.object))
-      )
-        fail(node, 'Use a React integration test for browser APIs.');
+      if (pathOf(node.object) === 'globalThis') checkBrowserValue(node);
+      else if (node.object.type === 'Identifier') checkBrowserValue(node.object);
       const parts = name.split('.');
       const method = parts.pop() ?? '';
       if (
@@ -144,6 +161,7 @@ export function violations(file: string, source: string): string[] {
     },
     CallExpression(node) {
       const name = pathOf(node.callee);
+      for (const arg of node.arguments) checkBrowserValue(arg);
       const [arg, options] = node.arguments;
       if (options?.type === 'ObjectExpression') {
         const registration = name.split('.').some((part) => registrations.has(part));

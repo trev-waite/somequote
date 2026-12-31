@@ -114,6 +114,15 @@ it('requires project selectors and preserves duplicates for the coverage compari
 
 it('allows feature detection but keeps DOM reads out of units', () => {
   const file = 'apps/web/src/client/card.test.ts';
-  expect(violations(file, 'typeof window')).toEqual([]);
+  expect(violations(file, 'typeof window; typeof globalThis.document')).toEqual([]);
+  for (const source of [
+    'const {innerWidth} = window',
+    'globalThis.document',
+    'const doc = document',
+    'read(window)',
+  ]) {
+    expect(violations(file, source)).toHaveLength(1);
+    expect(violations(component, source)).toEqual([]);
+  }
   expect(violations(file, 'window.innerWidth')).toHaveLength(1);
 });
